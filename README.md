@@ -4,13 +4,13 @@
 
 **Nightfall** is a hand-rolled, open-source Python multi-agent social deduction game (like Werewolf / Mafia, with vampires) played by 6 local AI agents running on **`qwen3.5-9b`** via **LM Studio**, and instrumented end-to-end with **Sentry Agent Tracing (`sentry-sdk` 3.x)** — without LangChain or any agent framework.
 
-Every agent has **private reasoning** (what it actually thinks) and **public speech** (what it tells the village). Using manual `gen_ai` spans and Sentry **Conversations**, Sentry becomes a detective's X-ray of the game: revealing the exact moment a vampire decided to lie, which tool calls broke, how full-transcript memory snowballed input tokens **5.49× in two days**, and why raising `max_tokens` on a reasoning model unexpectedly inflated p95 latency by **+48.9%**.
+Every agent has **private reasoning** (what it actually thinks) and **public speech** (what it tells the village). Using manual `gen_ai` spans and Sentry **Conversations**, Sentry becomes a detective's X-ray of the game: revealing the exact moment a vampire decided to lie, which tool calls broke, how full-transcript memory snowballed input tokens **5.49× in two days**, why raising `max_tokens` on a reasoning model inflated p95 latency by **+48.9%**, and how **v3 adaptive `reasoning_effort`** cut average latency **-43.8%** and fallbacks to **0**.
 
 ---
 
 ## Demo & Replay Viewer
 
-- **Static Replay Viewer (`viewer/`)**: Zero-secret HTML/CSS/JS app bundled with 4 real matches (`v2_s0004`, `v1_s0005`, `v1_s0003`, `v2_s0001`), featuring a **Detective Mode** toggle (public Village Square on the left, private reasoning + coven whispers + Sentry tool errors on the right), an input-token sparkline, and direct links to each game's Sentry trace and Conversation.
+- **Static Replay Viewer (`viewer/`)**: Zero-secret HTML/CSS/JS app bundled with **5 real matches** (`v2_s0004`, `v3_s0004`, `v1_s0005`, `v1_s0003`, `v2_s0001`), featuring a **`? Judge Guide` modal**, **Jump to Key Moments** pills, **Detective Mode** toggle (`D`), **`Sentry Anomaly Caught`** badges, keyboard navigation (`←`/`→`), hover tooltips on private Sentry links, and an input-token sparkline.
   - Deploy `viewer/` directly to **GitHub Pages** or **Netlify** (no build step, no secrets, no DSN).
   - Run locally:
     ```bash
@@ -22,32 +22,38 @@ Every agent has **private reasoning** (what it actually thinks) and **public spe
 
 ![Nightfall 30-Second Visual Walkthrough](docs/demo_walkthrough.gif)
 
-![Nightfall Replay Viewer — Detective Mode](docs/screenshots/01_viewer_detective_v2_s0004.png)
-![Sentry AI Spans — Input Token Snowball vs v2 Rolling Budget](docs/charts/input_tokens_vs_turn.png)
+![Nightfall Replay Viewer — v3 Seed 4](docs/screenshots/16_viewer_v3_s0004_hero.png)
+![Sentry v3 Adaptive Reasoning Retry Rescue](docs/screenshots/12_sentry_v3_trace_rescue_v3_s0004.png)
+![Inside v3: reasoning_effort low vs none](docs/charts/v3_reasoning_effort_breakdown.png)
 ![Sentry Failed Tool Call SelfVote](docs/screenshots/11_sentry_failed_tool_selfvote_v1_s0005.png)
 
 ---
 
-## Real Results: v1 (Naive) vs. v2 (Fixed) on Matched Seeds 1–5
+## Real Results: v1 vs. v2 vs. v3 on Matched Seeds 1–5
 
 All runs executed sequentially on local **`qwen3.5-9b`** (LM Studio, `temperature=0.7`, 6 players):
 
-| Metric (Seeds 1–5) | v1 (Baseline) | v2 (Fixed) | Delta |
-|---|---:|---:|---:|
-| Avg input tokens / LLM call | 1,559.7 | **1,050.8** | **-32.6%** |
-| Peak input tokens / LLM call | 3,385 *(Day 2)* | **1,440** *(Day 3!)* | **-57.5%** |
-| Avg total tokens / game | 54,528 | **47,425** | **-13.0%** *(–30% to –42% on matched 1-day seeds)* |
-| Free-text tool bypasses (`stop`, 0 tools) | 33.1% *(41/124)* | **0.0%** *(0/147)* | **-100%** |
-| `accuse` tool usage | 0 | **8** | **0 → 8** |
-| Tool error rate (`Tool Errors` widget) | 1.33% *(`SelfVote`)* | **0.00%** | **-100%** |
-| Avg LLM latency / call | 12.3s | **10.7s** | **-13.5%** |
-| p95 LLM latency / call | 18.8s | **28.1s** | **+48.9%** *(trade-off from raising `max_tokens` on a reasoning model)* |
-| Unique Sentry Trace IDs / 5-game batch | 1 / 5 *(SDK scope bug)* | **5 / 5** | **Fixed** |
+| Metric (Seeds 1–5) | v1 (Baseline) | v2 (Memory + Tools) | v3 (Adaptive Reasoning) | Delta (v3 vs. v1) |
+|---|---:|---:|---:|---:|
+| Avg input tokens / LLM call | 1,559.7 | 1,050.8 | **1,026.3** | **-34.2%** |
+| Peak input tokens / LLM call | 3,385 *(Day 2)* | 1,440 *(Day 3)* | **1,445** *(Day 2)* | **-57.3%** |
+| Avg output tokens / LLM call | 639.0 | 562.3 | **346.9** | **-45.7%** |
+| Avg reasoning tokens / LLM call | 455.0 | 444.5 | **238.2** | **-47.6%** |
+| Avg total tokens / game | 54,528 | 47,425 | **37,626** | **-31.0%** |
+| Free-text tool bypasses (`stop`, 0 tools) | 33.1% *(41/124)* | 0.0% *(0/147)* | **0.0%** *(0/137)* | **-100%** |
+| `accuse` tool usage | 0 | 8 | **11** | **0 → 11** |
+| Tool error rate (`Tool Errors` widget) | 1.33% *(`SelfVote`)* | 0.00% | **0.00%** | **-100%** |
+| Turn fallbacks | 1 | 2 | **0** | **-100%** |
+| Avg LLM latency / call | 12.3s | 10.7s | **6.9s** | **-43.8%** |
+| p95 LLM latency / call | 18.8s | 28.1s *(+48.9% regression)* | **19.1s** *(-32.1% vs. v2)* | +1.1% |
+| Avg game duration | 305.6s | 313.5s | **189.7s** | **-37.9%** |
+| Unique Sentry Trace IDs / 5-game batch | 1 / 5 *(shared trace bug)* | 5 / 5 | **5 / 5** | **Fixed** |
 
-See [docs/FINDINGS.md](docs/FINDINGS.md) for the complete experiment journal and trace links, and [docs/charts/](docs/charts/) for generated comparison charts:
+See [docs/FINDINGS.md](docs/FINDINGS.md) for the complete 3-act experiment journal and trace links, and [docs/charts/](docs/charts/) for generated comparison charts:
 
 - `docs/charts/input_tokens_vs_turn.png`
 - `docs/charts/tokens_and_latency_comparison.png`
+- `docs/charts/v3_reasoning_effort_breakdown.png`
 - `docs/charts/tool_discipline_and_usage.png`
 - `docs/charts/latency_by_role.png`
 
@@ -111,13 +117,15 @@ MODEL_ID=qwen3.5-9b
 # 3. Play one full game in the Rich terminal UI (with Detective Mode)
 .\.venv\Scripts\nightfall.exe play --profile v1 --seed 42 --detective
 .\.venv\Scripts\nightfall.exe play --profile v2 --seed 42 --detective
+.\.venv\Scripts\nightfall.exe play --profile v3 --seed 42 --detective
 
 # 4. Run a reproducible batch across seeds
 .\.venv\Scripts\python.exe scripts\run_batch.py --profile v1 --games 5 --seed-start 1
 .\.venv\Scripts\python.exe scripts\run_batch.py --profile v2 --games 5 --seed-start 1
+.\.venv\Scripts\python.exe scripts\run_batch.py --profile v3 --games 5 --seed-start 1
 
-# 5. Analyze local JSONL runs and regenerate PNG comparison charts
-.\.venv\Scripts\python.exe scripts\analyze_runs.py runs/ --compare v1 v2
+# 5. Analyze local JSONL runs and regenerate 3-way PNG comparison charts
+.\.venv\Scripts\python.exe scripts\analyze_runs.py runs/ --compare v1 v2 v3
 
 # 6. Run the full offline test suite (no LM Studio or Sentry network required)
 .\.venv\Scripts\pytest.exe -v
