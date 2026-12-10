@@ -16,13 +16,12 @@ On every turn, each agent produces **private reasoning** (what it really thinks)
 
 ## Demo
 
-- **Interactive Replay Viewer (Static Demo)**: `TODO: paste deployed GitHub Pages / Netlify link for viewer/`
+- **Interactive Replay Viewer (Working Static Demo)**: https://canerbyrk29.github.io/nightfall/
   - Replay 4 real matches (`v2_s0004`, `v1_s0005`, `v1_s0003`, `v2_s0001`) right in your browser, toggle **Detective Mode** to reveal each agent's private thoughts side-by-side with what they said publicly, inspect the live input-token sparkline, and jump straight into each match's Sentry Trace or Conversation.
-- **Demo Video (Terminal → Replay Viewer → Sentry)**: `TODO: paste demo video link`
 
 ## Code
 
-- **GitHub Repository**: `TODO: paste public GitHub repository URL`
+- **GitHub Repository**: https://github.com/canerbyrk29/nightfall
 
 ## How I Traced My Agent with Sentry
 
@@ -102,36 +101,34 @@ Then I re-ran **v2 on the exact same seeds 1–5** (`v2_s0001`–`v2_s0005`):
 
 ## Traces and Screenshots
 
-*(When publishing on DEV.to, drag-and-drop each PNG below from `docs/screenshots/` and `docs/charts/` into the DEV editor, or point to your GitHub raw image URLs.)*
-
 ### 1. Replay Viewer — Detective Mode (`v2_s0004`)
-![Nightfall Replay Viewer in Detective Mode](screenshots/01_viewer_detective_v2_s0004.png)
-![Public Village Speech vs Private Vampire Mind](screenshots/02_viewer_public_vs_private.png)
+![Nightfall Replay Viewer in Detective Mode](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/01_viewer_detective_v2_s0004.png)
+![Public Village Speech vs Private Vampire Mind](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/02_viewer_public_vs_private.png)
 
 ### 2. Sentry AI Agents Overview (`caner-bayrak/nightfall`)
-![Sentry AI Agents Overview](screenshots/04_sentry_agents_overview.png)
+![Sentry AI Agents Overview](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/04_sentry_agents_overview.png)
 
 ### 3. Sentry LLM Calls & Model Performance (`qwen3.5-9b`)
-![Sentry LLM Calls for qwen3.5-9b](screenshots/05_sentry_models_llm_calls.png)
+![Sentry LLM Calls for qwen3.5-9b](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/05_sentry_models_llm_calls.png)
 
 ### 4. Sentry Tool Calls Breakdown (All 7 Tools)
-![Sentry Tool Calls Breakdown](screenshots/06_sentry_tools_breakdown.png)
+![Sentry Tool Calls Breakdown](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/06_sentry_tools_breakdown.png)
 
 ### 5. Full 3-Day Game Trace Waterfall (`v2_s0004`, 241 Spans)
-![Sentry 3-Day Trace Waterfall](screenshots/07_sentry_trace_waterfall_v2_s0004.png)
+![Sentry 3-Day Trace Waterfall](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/07_sentry_trace_waterfall_v2_s0004.png)
 
 ### 6. AI Spans — v1 Token Snowball (`3.3K`) vs. v2 Flat Rolling Budget (`~1.4K`)
-![Sentry AI Spans v1 Token Snowball](screenshots/08_sentry_spans_v1_snowball.png)
-![Sentry AI Spans v2 Flat Budget](screenshots/09_sentry_spans_v2_flat_budget.png)
-![Input Tokens vs Turn Chart](charts/input_tokens_vs_turn.png)
-![Tokens and Latency Comparison](charts/tokens_and_latency_comparison.png)
-![Tool Discipline and Usage](charts/tool_discipline_and_usage.png)
+![Sentry AI Spans v1 Token Snowball](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/08_sentry_spans_v1_snowball.png)
+![Sentry AI Spans v2 Flat Budget](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/09_sentry_spans_v2_flat_budget.png)
+![Input Tokens vs Turn Chart](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/charts/input_tokens_vs_turn.png)
+![Tokens and Latency Comparison](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/charts/tokens_and_latency_comparison.png)
+![Tool Discipline and Usage](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/charts/tool_discipline_and_usage.png)
 
 ## Bonus
 
 - **Conversations (`Explore → Agents → Conversations`)**: Every full match replays as a single multi-agent conversation (e.g. `game_v2_s0004`, `game_v1_s42`, `game_v1_s0005`) showing agent handoffs across `Vampire`, `Seer`, `Doctor`, and `Villager`, with collapsible internal `Thinking...` separated cleanly from visible output:
-  ![Sentry Conversation with Expanded Vampire Thinking](screenshots/10_sentry_conversation_reasoning_v2_s0004.png)
+  ![Sentry Conversation with Expanded Vampire Thinking](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/10_sentry_conversation_reasoning_v2_s0004.png)
 - **Broken Tool Calls (`Tool Errors`)**: Caught a genuine `SelfVote` error in `v1_s0005` (`Villager:Tomas` voting for himself), traced the retry (`"Oh, I made a mistake..."`) truncating at 1,024 tokens after 35.7s total, and dropped tool errors to **0 / 137** in v2:
-  ![Sentry Failed Tool Call SelfVote Span Detail](screenshots/11_sentry_failed_tool_selfvote_v1_s0005.png)
-  ![Replay Viewer SelfVote Card](screenshots/03_viewer_selfvote_v1_s0005.png)
+  ![Sentry Failed Tool Call SelfVote Span Detail](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/11_sentry_failed_tool_selfvote_v1_s0005.png)
+  ![Replay Viewer SelfVote Card](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/03_viewer_selfvote_v1_s0005.png)
 - **Wasted Tokens**: Uncovered two distinct forms of token waste — a **5.49× input token snowball** (cut **-57.5% peak / -32.6% avg** via rolling memory) and **71–79% reasoning-token overhead** causing `finish_reason="length"` truncations on local thinking models.
