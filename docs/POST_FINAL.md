@@ -25,7 +25,7 @@ On every turn, each agent produces **private reasoning** (what it really thinks)
 
 ![Nightfall Replay Viewer — v3 Seed 4 Hero & Key Moments](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/16_viewer_v3_s0004_hero.png)
 
-![Nightfall 30-Second Visual Walkthrough](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/demo_walkthrough.gif)
+![Nightfall 3-Act Visual Walkthrough (v1 -> v2 -> v3)](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/demo_walkthrough_v3.gif)
 
 ## Code
 

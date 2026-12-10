@@ -20,7 +20,7 @@ Every agent has **private reasoning** (what it actually thinks) and **public spe
 - **Live Demo Link**: https://canerbyrk29.github.io/nightfall/ *(auto-deployed from `viewer/` via `.github/workflows/pages.yml`)*
 - **GitHub Repository**: https://github.com/canerbyrk29/nightfall
 
-![Nightfall 30-Second Visual Walkthrough](docs/demo_walkthrough.gif)
+![Nightfall 3-Act Visual Walkthrough (v1 -> v2 -> v3)](docs/demo_walkthrough_v3.gif)
 
 ![Nightfall Replay Viewer — v3 Seed 4](docs/screenshots/16_viewer_v3_s0004_hero.png)
 ![Sentry v3 Adaptive Reasoning Retry Rescue](docs/screenshots/12_sentry_v3_trace_rescue_v3_s0004.png)
