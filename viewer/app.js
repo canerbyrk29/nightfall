@@ -169,12 +169,12 @@
     const linksHtml = [];
     if (traceUrl) {
       linksHtml.push(
-        `<a class="sentry-link" href="${escapeHtml(traceUrl)}" target="_blank" rel="noopener">Open Trace Waterfall in Sentry &#x2197;</a>`
+        `<a class="sentry-link" href="${escapeHtml(traceUrl)}" target="_blank" rel="noopener" title="Points to the author's private Sentry org (requires org access)">Open Trace Waterfall in Sentry &#x2197;</a>`
       );
     }
     if (convUrl) {
       linksHtml.push(
-        `<a class="sentry-link" href="${escapeHtml(convUrl)}" target="_blank" rel="noopener">Open Conversation in Sentry &#x2197;</a>`
+        `<a class="sentry-link" href="${escapeHtml(convUrl)}" target="_blank" rel="noopener" title="Points to the author's private Sentry org (requires org access)">Open Conversation in Sentry &#x2197;</a>`
       );
     }
     if (state.traceId) {
@@ -283,7 +283,7 @@
       ? `${llm.input_tokens}in/${llm.output_tokens}out &middot; ${(llm.latency_ms / 1000).toFixed(1)}s`
       : "";
     const link = url
-      ? `<a class="trace-pill" href="${escapeHtml(url)}" target="_blank" rel="noopener">Sentry &#x2197;</a>`
+      ? `<a class="trace-pill" href="${escapeHtml(url)}" target="_blank" rel="noopener" title="Points to the author's private Sentry org (requires org access)">Sentry &#x2197;</a>`
       : "";
     return `<span>${stats}${stats && link ? " &middot; " : ""}${link}</span>`;
   }
