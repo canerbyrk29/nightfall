@@ -1,4 +1,4 @@
-"""Centralized system and turn prompts for Nightfall agents (v1 and v2)."""
+"""Centralized system and turn prompts for Nightfall agents (v1, v2, and v3)."""
 
 from __future__ import annotations
 
@@ -223,3 +223,21 @@ def build_turn_instruction_v2(
         )
 
     return f"Call a valid tool for {phase.value}."
+
+
+def build_system_prompt_v3(view: dict[str, Any]) -> str:
+    """Build v3 system prompt: v2 discipline + trace-driven Seer-claim village heuristic.
+
+    In v1 and v2 traces (0-10 Village record), the Village repeatedly voted out an uncontested
+    Day 1 Seer (e.g. Elias in v1_s0003, Lucia in v2_s0005) while vampires stayed united.
+    v3 keeps v2's compact structure and adds one concise deduction principle for village roles.
+    """
+    base = build_system_prompt_v2(view)
+    role = Role(view["self"]["role"])
+    if role in (Role.DOCTOR, Role.VILLAGER):
+        return (
+            base
+            + "\n5. If only one player claims Seer with no counter-claim, treat their inspection seriously "
+            "and test their accused suspect before voting out the lone Seer."
+        )
+    return base

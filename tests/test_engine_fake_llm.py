@@ -32,6 +32,7 @@ class ScriptedFakeLLM:
         self.target_vampires = target_vampires or []
         self.target_villagers = target_villagers or []
         self.calls = 0
+        self.reasoning_efforts: list[tuple[tuple[str, ...], str | None]] = []
 
     def chat(
         self,
@@ -42,21 +43,34 @@ class ScriptedFakeLLM:
         temperature: float = 0.7,
         max_tokens: int = 512,
         model: str | None = None,
+        reasoning_effort: str | None = None,
     ) -> LLMResponse:
         self.calls += 1
         tool_names = [t["function"]["name"] for t in (tools or [])]
+        self.reasoning_efforts.append((tuple(tool_names), reasoning_effort))
         user_text = messages[-1]["content"] if messages else ""
 
-        # Extract actor name from system prompt ("You are <Name>, the village...")
+        # Extract actor name from system prompt ("You are <Name>, ..." or "You are <Name> (...")
         sys_text = messages[0]["content"] if messages else ""
-        actor = sys_text.split("You are ", 1)[1].split(",", 1)[0].strip() if "You are " in sys_text else "Mara"
+        if "You are " in sys_text:
+            after = sys_text.split("You are ", 1)[1]
+            actor = after.split(",", 1)[0].split(" (", 1)[0].strip()
+        else:
+            actor = "Mara"
 
-        # Extract living players from the prompt status block
+        # Extract living players from the prompt status block (supports v1 and v2/v3 formats)
         living: list[str] = []
         for msg in messages:
             content = msg.get("content", "")
-            if isinstance(content, str) and "Living players:" in content:
+            if not isinstance(content, str):
+                continue
+            if "Living players:" in content:
                 line = content.split("Living players:", 1)[1].splitlines()[0]
+                living = [n.strip() for n in line.split(",") if n.strip()]
+                break
+            if "Alive (" in content and "):" in content:
+                after = content.split("Alive (", 1)[1]
+                line = after.split("):", 1)[1].splitlines()[0]
                 living = [n.strip() for n in line.split(",") if n.strip()]
                 break
 
@@ -103,6 +117,8 @@ class ScriptedFakeLLM:
             forbidden = None
             if "You protected " in user_text:
                 forbidden = user_text.split("You protected ", 1)[1].split(" last night", 1)[0].strip()
+            elif "cannot repeat " in user_text:
+                forbidden = user_text.split("cannot repeat ", 1)[1].split(")", 1)[0].strip()
             if self.mode == "draw":
                 # Always protect the exact villager vampires want if allowed, else first allowed
                 non_vamps = [n for n in living if n not in self.target_vampires and n != forbidden]
@@ -260,3 +276,29 @@ def test_full_game_draw_at_max_days_and_seed_reproducibility(tmp_path: Path) -> 
     assert sum_a.roles == sum_b.roles
     assert sum_a.winner == sum_b.winner
     assert sum_a.days_played == sum_b.days_played <= 2
+
+
+def test_v3_adaptive_reasoning_effort_routing(tmp_path: Path) -> None:
+    """v3 uses reasoning_effort='low' for social turns and 'none' for action/vote/retry turns."""
+    _init_dummy_sentry()
+    cfg = load_config()
+    cfg.game.discussion_rounds = 1
+    vamps, vills = _known_factions_for_seed(42)
+
+    fake_llm = ScriptedFakeLLM(
+        mode="village_win",
+        inject_error_once=True,
+        target_vampires=vamps,
+        target_villagers=vills,
+    )
+    engine = GameEngine(cfg=cfg, llm=fake_llm, runs_dir=tmp_path)
+    _, summary = engine.run_game(game_id="test_v3", seed=42, profile="v3", model_id="fake-llm")
+
+    assert summary.winner == "village"
+    assert summary.profile == "v3"
+    assert len(fake_llm.reasoning_efforts) > 0
+    for tool_tuple, effort in fake_llm.reasoning_efforts:
+        if "whisper_to_coven" in tool_tuple or "speak" in tool_tuple:
+            assert effort == "low"
+        else:
+            assert effort == "none"

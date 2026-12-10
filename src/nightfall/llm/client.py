@@ -188,6 +188,7 @@ class LMStudioClient:
         temperature: float = 0.7,
         max_tokens: int = 512,
         model: str | None = None,
+        reasoning_effort: str | None = None,
     ) -> LLMResponse:
         """Execute a single chat completion call against LM Studio.
 
@@ -220,6 +221,8 @@ class LMStudioClient:
             kwargs["tools"] = tools
             if tool_choice is not None:
                 kwargs["tool_choice"] = tool_choice
+        if reasoning_effort is not None:
+            kwargs["extra_body"] = {"reasoning_effort": reasoning_effort}
 
         attempts = self.config.max_retries + 1
         last_error: LLMError | None = None

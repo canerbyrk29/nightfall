@@ -285,6 +285,57 @@
       return moments;
     }
 
+    if (state.gameId === "v3_s0004") {
+      const n1Save = evs.findIndex((e) => e.phase === "night_1" && e.kind === "protect");
+      const d1Dawn = evs.findIndex((e) => e.phase === "dawn_1" && e.kind === "dawn_result");
+      const rescueIdx = evs.findIndex((e) => e._llm && e._llm.attempt > 1);
+      const accuseIdx = evs.findIndex((e) => e.kind === "accuse");
+      const n2Whisper = evs.findIndex((e) => e.phase === "night_2" && e.kind === "whisper" && e._llm && e._llm.attempt > 1);
+
+      if (n1Save >= 0) {
+        moments.push({
+          label: "Night 1: Doctor Save (1.9s)",
+          detectiveIdx: n1Save,
+          publicIdx: d1Dawn >= 0 ? d1Dawn : n1Save,
+          tone: "safe",
+          needsDetective: true,
+          tip: "Doctor Mara protects Night 1 in under 2s with reasoning_effort='none'. Enable Detective Mode to inspect the hidden night action.",
+        });
+      }
+      if (rescueIdx >= 0) {
+        const lat = evs[rescueIdx]._llm ? `${(evs[rescueIdx]._llm.latency_ms / 1000).toFixed(1)}s` : "2.3s";
+        moments.push({
+          label: `Day 1: Retry Rescue (${lat})`,
+          detectiveIdx: rescueIdx,
+          publicIdx: rescueIdx,
+          tone: "safe",
+          needsDetective: true,
+          tip: "Attempt 1 (effort=low) truncated at 1,024 tokens, so v3 automatically downgraded Attempt 2 to effort=none and succeeded in ~2.3s with zero fallback!",
+        });
+      }
+      if (accuseIdx >= 0) {
+        moments.push({
+          label: "Day 1: Seer Accused",
+          detectiveIdx: accuseIdx,
+          publicIdx: accuseIdx,
+          tone: "betrayal",
+          needsDetective: false,
+          tip: "Villager Ines formally accuses Seer Lucia using the accuse tool.",
+        });
+      }
+      if (n2Whisper >= 0) {
+        moments.push({
+          label: "Night 2: Coven Rescue (2.0s)",
+          detectiveIdx: n2Whisper,
+          publicIdx: n2Whisper,
+          tone: "betrayal",
+          needsDetective: true,
+          tip: "Vampire Viktor's Night 2 whisper truncated on Attempt 1 (19.4s) and auto-rescued on Attempt 2 in 2.0s (effort=none). Enable Detective Mode to see it.",
+        });
+      }
+      return moments;
+    }
+
     if (state.gameId === "v1_s0005") {
       const dawn1 = evs.findIndex((e) => e.kind === "dawn_result");
       const selfVote = evs.findIndex((e) => e.kind === "tool_error");
@@ -543,8 +594,10 @@
   function traceAnchorHtml(ev) {
     const url = buildTraceUrl(state.orgUrl, ev.trace_id || state.traceId);
     const llm = ev._llm;
+    const effortTag = llm && llm.reasoning_effort ? ` &middot; effort=${escapeHtml(llm.reasoning_effort)}` : "";
+    const rescueTag = llm && llm.attempt > 1 ? ` &middot; retry#${llm.attempt}` : "";
     const stats = llm
-      ? `${llm.input_tokens}in/${llm.output_tokens}out &middot; ${(llm.latency_ms / 1000).toFixed(1)}s`
+      ? `${llm.input_tokens}in/${llm.output_tokens}out &middot; ${(llm.latency_ms / 1000).toFixed(1)}s${effortTag}${rescueTag}`
       : "";
     const link = url
       ? `<a class="trace-pill has-tooltip" href="${escapeHtml(url)}" target="_blank" rel="noopener" data-tooltip="${escapeHtml(SENTRY_TOOLTIP)}">Sentry &#x2197;</a>`

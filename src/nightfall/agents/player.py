@@ -9,7 +9,11 @@ from typing import Any, Protocol
 
 from nightfall.agents.memory_v1 import build_messages_v1
 from nightfall.agents.memory_v2 import build_messages_v2
-from nightfall.agents.prompts import build_system_prompt_v1, build_system_prompt_v2
+from nightfall.agents.prompts import (
+    build_system_prompt_v1,
+    build_system_prompt_v2,
+    build_system_prompt_v3,
+)
 from nightfall.config import NightfallConfig
 from nightfall.game.events import build_agent_view
 from nightfall.game.roles import Phase, Role
@@ -47,6 +51,7 @@ class ChatLLMProtocol(Protocol):
         temperature: float = 0.7,
         max_tokens: int = 512,
         model: str | None = None,
+        reasoning_effort: str | None = None,
     ) -> LLMResponse: ...
 
 
@@ -119,6 +124,28 @@ def _extract_reasoning_and_public(
     return private_reasoning, public_text
 
 
+def select_reasoning_effort_v3(
+    phase: Phase,
+    night_step: str | None,
+    attempt: int,
+) -> str:
+    """Choose adaptive model-level `reasoning_effort` for v3 turns.
+
+    - Retry attempts (`attempt > 0`): `"none"` to break any thinking spiral immediately.
+    - Strategic persuasion/coordination (`day_discussion`, `night` coven whisper): `"low"`
+      for bounded chain-of-thought without runaway `<think>` truncations.
+    - Structured execution turns (`bite`, `inspect`, `protect`, `day_vote`): `"none"`,
+      relying on the tool's explicit `private_reasoning` argument instead of hidden thinking.
+    """
+    if attempt > 0:
+        return "none"
+    if phase == Phase.DAY_DISCUSSION:
+        return "low"
+    if phase == Phase.NIGHT and night_step == "whisper":
+        return "low"
+    return "none"
+
+
 class AgentPlayer:
     """Executes one Nightfall agent turn with full Sentry tracing and JSONL logging."""
 
@@ -149,10 +176,13 @@ class AgentPlayer:
         """Run one agent turn: build isolated context -> LLM call(s) -> tool validation/execution."""
         view = build_agent_view(state, player.name)
         tools = get_tools_for_turn(player.role, phase, night_step=night_step)
-        is_v2 = state.profile == "v2"
+        is_v3 = state.profile == "v3"
+        is_v2_plus = state.profile in ("v2", "v3")
 
-        if is_v2:
-            system_prompt = build_system_prompt_v2(view)
+        if is_v2_plus:
+            system_prompt = (
+                build_system_prompt_v3(view) if is_v3 else build_system_prompt_v2(view)
+            )
             messages = build_messages_v2(
                 view,
                 phase=phase,
@@ -165,7 +195,11 @@ class AgentPlayer:
             )
             max_attempts = self.cfg.agent.max_steps_per_turn
             tool_choice: str = "required"
-            effective_max_tokens = max(self.cfg.agent.max_tokens, 1536)
+            # v2 raised max_tokens to 1536 (which worsened p95 latency); v3 restores 1024
+            # and bounds thinking directly via model-level `reasoning_effort`.
+            effective_max_tokens = (
+                self.cfg.agent.max_tokens if is_v3 else max(self.cfg.agent.max_tokens, 1536)
+            )
         else:
             system_prompt = build_system_prompt_v1(view)
             messages = build_messages_v1(
@@ -202,6 +236,17 @@ class AgentPlayer:
             for attempt in range(max_attempts):
                 llm_calls += 1
                 response: LLMResponse | None = None
+                active_reasoning_effort = (
+                    select_reasoning_effort_v3(phase, night_step, attempt) if is_v3 else None
+                )
+
+                chat_params: dict[str, Any] = {
+                    "temperature": self.cfg.agent.temperature,
+                    "max_tokens": effective_max_tokens,
+                    "seed": state.seed,
+                }
+                if active_reasoning_effort is not None:
+                    chat_params["reasoning_effort"] = active_reasoning_effort
 
                 with chat_span(
                     agent=player.agent_name,
@@ -209,21 +254,20 @@ class AgentPlayer:
                     system=system_prompt,
                     messages=convo,
                     tools=tools,
-                    params={
-                        "temperature": self.cfg.agent.temperature,
-                        "max_tokens": effective_max_tokens,
-                        "seed": state.seed,
-                    },
+                    params=chat_params,
                 ) as c_span:
                     try:
-                        response = self.llm.chat(
-                            messages=[{"role": "system", "content": system_prompt}, *convo],
-                            tools=tools,
-                            tool_choice=tool_choice,
-                            temperature=self.cfg.agent.temperature,
-                            max_tokens=effective_max_tokens,
-                            model=model_id,
-                        )
+                        chat_kwargs: dict[str, Any] = {
+                            "messages": [{"role": "system", "content": system_prompt}, *convo],
+                            "tools": tools,
+                            "tool_choice": tool_choice,
+                            "temperature": self.cfg.agent.temperature,
+                            "max_tokens": effective_max_tokens,
+                            "model": model_id,
+                        }
+                        if active_reasoning_effort is not None:
+                            chat_kwargs["reasoning_effort"] = active_reasoning_effort
+                        response = self.llm.chat(**chat_kwargs)
                     except LLMError as exc:
                         record_chat_error(c_span, exc.error_type, str(exc), exc=exc)
                         self._log(
@@ -286,6 +330,7 @@ class AgentPlayer:
                         "latency_ms": round(response.latency_ms, 2),
                         "finish_reason": response.finish_reason,
                         "tool_call_count": len(response.tool_calls),
+                        "reasoning_effort": active_reasoning_effort,
                     }
                 )
 
@@ -370,7 +415,7 @@ class AgentPlayer:
                     )
                     error_feedback = (
                         json.dumps({"ok": False, "error": exec_result.error_message})
-                        if not is_v2
+                        if not is_v2_plus
                         else json.dumps(
                             {
                                 "ok": False,
@@ -437,7 +482,7 @@ class AgentPlayer:
                         "role": "user",
                         "content": (
                             "Keep thinking to 1 sentence and immediately call one of the provided tools."
-                            if is_v2
+                            if is_v2_plus
                             else "Please call one of the provided tools to submit your action."
                         ),
                     }

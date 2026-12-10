@@ -11,7 +11,7 @@
     href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body class="detective-off is-loading">
   <div class="atmosphere" aria-hidden="true"></div>
@@ -193,7 +193,7 @@
           <div class="step-num mono">03</div>
           <div>
             <h3>Sentry Observability Mirrored Live</h3>
-            <p>Every card carries the real local <code class="mono">qwen3.5-9b</code> token usage and latency from Sentry SDK 3.x spans. Compare <strong>v2&rsquo;s 1,400-token rolling memory cap</strong> against <strong>v1&rsquo;s 5.49&times; token snowball</strong> and inspect silent fallback breaks (highlighted with <span class="anomaly-pill-inline">Sentry Anomaly Caught</span>).</p>
+            <p>Every card carries the real local <code class="mono">qwen3.5-9b</code> token usage, latency, and <code class="mono">reasoning_effort</code> from Sentry SDK 3.x spans. Compare <strong>v1&rsquo;s 5.49&times; token snowball</strong>, <strong>v2&rsquo;s 28.1s p95 fallback</strong>, and <strong>v3&rsquo;s adaptive 2.0s retry rescues</strong> (anomalies highlighted with <span class="anomaly-pill-inline">Sentry Anomaly Caught</span>).</p>
           </div>
         </div>
       </div>
@@ -220,6 +220,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

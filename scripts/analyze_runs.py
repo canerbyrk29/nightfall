@@ -1,7 +1,7 @@
-"""Analyze Nightfall JSONL game logs and generate v1 vs. v2 comparison charts.
+"""Analyze Nightfall JSONL game logs and generate multi-profile comparison charts.
 
 Usage:
-    python scripts/analyze_runs.py runs/ --compare v1 v2
+    python scripts/analyze_runs.py runs/ --compare v1 v2 v3
 """
 
 from __future__ import annotations
@@ -169,7 +169,13 @@ def save_charts(metrics_by_profile: dict[str, dict[str, Any]], profiles: list[st
 
     out_dir.mkdir(parents=True, exist_ok=True)
     saved: list[Path] = []
-    colors = {"v1": "#e11d48", "v2": "#10b981"}
+    colors = {"v1": "#e11d48", "v2": "#f59e0b", "v3": "#10b981"}
+    prof_title = " vs. ".join(profiles)
+    n_prof = len(profiles)
+    group_w = 0.72 / max(n_prof, 1)
+
+    def bar_offset(idx: int) -> float:
+        return (idx - (n_prof - 1) / 2.0) * group_w
 
     plt.rcParams.update(
         {
@@ -202,8 +208,8 @@ def save_charts(metrics_by_profile: dict[str, dict[str, Any]], profiles: list[st
             label=f"{prof} (avg {m['avg_input_per_call']:.0f}, max {m['max_input_per_call']})",
             color=colors.get(prof, "#38bdf8"),
         )
-    ax.axhline(1400, color="#f59e0b", linestyle="--", linewidth=1.3, label="v2 token budget (1,400)")
-    ax.set_title("Input Tokens per LLM Call vs. Turn Index (Token Snowball vs. v2 Rolling Memory)", fontsize=12, fontweight="bold")
+    ax.axhline(1400, color="#38bdf8", linestyle="--", linewidth=1.3, label="v2/v3 token budget (1,400)")
+    ax.set_title(f"Input Tokens per LLM Call vs. Turn Index ({prof_title})", fontsize=12, fontweight="bold")
     ax.set_xlabel("Sequential LLM Call # in Game")
     ax.set_ylabel("Mean Input Tokens")
     ax.grid(True)
@@ -256,23 +262,22 @@ def save_charts(metrics_by_profile: dict[str, dict[str, Any]], profiles: list[st
     saved.append(p2)
 
     # Chart 3: Tool reliability & discipline (bypass rate, truncation rate, tool errors, accuse usage)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.8), dpi=150)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.8), dpi=150)
     categories = ["Free-Text Tool\nBypass (%)", "Length\nTruncation (%)", "Tool Error\nRate (%)"]
     cx = range(len(categories))
-    bar_w = 0.34
     for idx, prof in enumerate(profiles):
         m = metrics_by_profile[prof]
         vals = [m["free_text_bypass_pct"], m["length_truncation_pct"], m["tool_error_rate_pct"]]
-        offset = (-bar_w / 2) if idx == 0 else (bar_w / 2)
+        offset = bar_offset(idx)
         bars = ax1.bar(
             [x + offset for x in cx],
             vals,
-            width=bar_w,
+            width=group_w,
             label=prof.upper(),
             color=colors.get(prof, "#38bdf8"),
         )
         for b, v in zip(bars, vals):
-            ax1.text(b.get_x() + b.get_width() / 2, v + 0.7, f"{v:.1f}%", ha="center", fontsize=8.5)
+            ax1.text(b.get_x() + b.get_width() / 2, v + 0.7, f"{v:.1f}%", ha="center", fontsize=8)
     ax1.set_xticks(list(cx), categories)
     ax1.set_ylabel("Percentage of Calls (%)")
     ax1.set_title("Tool Discipline & Failure Rates", fontweight="bold")
@@ -283,17 +288,17 @@ def save_charts(metrics_by_profile: dict[str, dict[str, Any]], profiles: list[st
     tx = range(len(all_tools))
     for idx, prof in enumerate(profiles):
         counts = [metrics_by_profile[prof]["tool_counts"].get(t, 0) for t in all_tools]
-        offset = (-bar_w / 2) if idx == 0 else (bar_w / 2)
+        offset = bar_offset(idx)
         ax2.bar(
             [x + offset for x in tx],
             counts,
-            width=bar_w,
+            width=group_w,
             label=prof.upper(),
             color=colors.get(prof, "#38bdf8"),
         )
     ax2.set_xticks(list(tx), all_tools, rotation=25, ha="right")
     ax2.set_ylabel("Tool Executions")
-    ax2.set_title("Tool Usage Distribution (v1 vs. v2)", fontweight="bold")
+    ax2.set_title(f"Tool Usage Distribution ({prof_title})", fontweight="bold")
     ax2.grid(True, axis="y")
     ax2.legend()
 
@@ -304,7 +309,7 @@ def save_charts(metrics_by_profile: dict[str, dict[str, Any]], profiles: list[st
     saved.append(p3)
 
     # Chart 4: Latency by role
-    fig, ax = plt.subplots(figsize=(8.5, 4.6), dpi=150)
+    fig, ax = plt.subplots(figsize=(9.0, 4.6), dpi=150)
     roles = ["vampire", "seer", "doctor", "villager"]
     rx = range(len(roles))
     for idx, prof in enumerate(profiles):
@@ -313,19 +318,19 @@ def save_charts(metrics_by_profile: dict[str, dict[str, Any]], profiles: list[st
             (statistics.mean(lat_map[r]) / 1000.0) if lat_map.get(r) else 0.0
             for r in roles
         ]
-        offset = (-bar_w / 2) if idx == 0 else (bar_w / 2)
+        offset = bar_offset(idx)
         bars = ax.bar(
             [x + offset for x in rx],
             vals,
-            width=bar_w,
+            width=group_w,
             label=f"{prof.upper()} avg",
             color=colors.get(prof, "#38bdf8"),
         )
         for b, v in zip(bars, vals):
-            ax.text(b.get_x() + b.get_width() / 2, v + 0.2, f"{v:.1f}s", ha="center", fontsize=8.5)
+            ax.text(b.get_x() + b.get_width() / 2, v + 0.2, f"{v:.1f}s", ha="center", fontsize=8)
     ax.set_xticks(list(rx), [r.capitalize() for r in roles])
     ax.set_ylabel("Avg Latency per LLM Call (s)")
-    ax.set_title("Average LLM Latency by Role (v1 vs. v2)", fontweight="bold")
+    ax.set_title(f"Average LLM Latency by Role ({prof_title})", fontweight="bold")
     ax.grid(True, axis="y")
     ax.legend()
 
@@ -334,6 +339,71 @@ def save_charts(metrics_by_profile: dict[str, dict[str, Any]], profiles: list[st
     fig.savefig(p4)
     plt.close(fig)
     saved.append(p4)
+
+    # Chart 5 (when v3 present): Inside v3 — reasoning_effort="low" vs "none"
+    if "v3" in metrics_by_profile:
+        v3_calls = [
+            r
+            for g in metrics_by_profile["v3"]["raw_games"]
+            for r in g["rows"]
+            if r.get("kind") == "llm_call"
+        ]
+        low_calls = [c for c in v3_calls if c.get("reasoning_effort") == "low"]
+        none_calls = [c for c in v3_calls if c.get("reasoning_effort") == "none"]
+        if low_calls and none_calls:
+            fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.6), dpi=150)
+            groups = ["reasoning_effort='low'\n(Social turns, n=" + str(len(low_calls)) + ")",
+                      "reasoning_effort='none'\n(Action/Vote/Retry, n=" + str(len(none_calls)) + ")"]
+            gx = [0, 1]
+            avg_l = [
+                statistics.mean(c["latency_ms"] for c in low_calls) / 1000.0,
+                statistics.mean(c["latency_ms"] for c in none_calls) / 1000.0,
+            ]
+            p95_l = [
+                percentile([c["latency_ms"] for c in low_calls], 0.95) / 1000.0,
+                percentile([c["latency_ms"] for c in none_calls], 0.95) / 1000.0,
+            ]
+            ax1.bar([x - 0.18 for x in gx], avg_l, width=0.34, label="Avg Latency (s)", color="#10b981")
+            ax1.bar([x + 0.18 for x in gx], p95_l, width=0.34, label="p95 Latency (s)", color="#e11d48")
+            for i, (al, pl) in enumerate(zip(avg_l, p95_l)):
+                ax1.text(i - 0.18, al + 0.35, f"{al:.1f}s", ha="center", fontsize=9, fontweight="bold")
+                ax1.text(i + 0.18, pl + 0.35, f"{pl:.1f}s", ha="center", fontsize=9, fontweight="bold")
+            ax1.set_xticks(gx, groups, fontsize=9)
+            ax1.set_ylabel("Seconds / LLM Call")
+            ax1.set_title("Inside v3: Latency by reasoning_effort (5.6x Speedup)", fontweight="bold")
+            ax1.grid(True, axis="y")
+            ax1.legend()
+
+            avg_out = [
+                statistics.mean(c["output_tokens"] for c in low_calls),
+                statistics.mean(c["output_tokens"] for c in none_calls),
+            ]
+            avg_rt = [
+                statistics.mean((c.get("reasoning_tokens") or 0) for c in low_calls),
+                statistics.mean((c.get("reasoning_tokens") or 0) for c in none_calls),
+            ]
+            trunc_pct = [
+                sum(1 for c in low_calls if c.get("finish_reason") == "length") / len(low_calls) * 100.0,
+                sum(1 for c in none_calls if c.get("finish_reason") == "length") / len(none_calls) * 100.0,
+            ]
+            ax2.bar([x - 0.18 for x in gx], avg_out, width=0.34, label="Avg Output Tokens", color="#a855f7")
+            ax2.bar([x + 0.18 for x in gx], avg_rt, width=0.34, label="Avg Reasoning Tokens", color="#f59e0b")
+            for i, (ao, ar, tp) in enumerate(zip(avg_out, avg_rt, trunc_pct)):
+                ax2.text(i - 0.18, ao + 12, f"{ao:.0f}", ha="center", fontsize=9, fontweight="bold")
+                ax2.text(i + 0.18, ar + 12, f"{ar:.0f}", ha="center", fontsize=9, fontweight="bold")
+                ax2.text(i, max(ao, ar) + 55, f"Truncations: {tp:.1f}%", ha="center", fontsize=8.5, color="#38bdf8")
+            ax2.set_ylim(0, max(avg_out) + 120)
+            ax2.set_xticks(gx, groups, fontsize=9)
+            ax2.set_ylabel("Tokens / LLM Call")
+            ax2.set_title("Inside v3: Output Tokens & Truncation Rate", fontweight="bold")
+            ax2.grid(True, axis="y")
+            ax2.legend()
+
+            p5 = out_dir / "v3_reasoning_effort_breakdown.png"
+            fig.tight_layout()
+            fig.savefig(p5)
+            plt.close(fig)
+            saved.append(p5)
 
     return saved
 
@@ -394,20 +464,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     table.add_column("Metric", style="bold")
     for p in active_profiles:
         table.add_column(p.upper(), justify="right")
-    if len(active_profiles) == 2:
-        table.add_column("Delta (v2 vs v1)", justify="right", style="bold cyan")
+    if len(active_profiles) >= 2:
+        table.add_column(
+            f"Delta ({active_profiles[-1]} vs {active_profiles[0]})",
+            justify="right",
+            style="bold cyan",
+        )
 
     def add_row(label: str, key: str, fmt: str = "{:.1f}", lower_is_better: bool = True) -> None:
         vals = [metrics_by_profile[p][key] for p in active_profiles]
         row = [label] + [fmt.format(v) for v in vals]
-        if len(active_profiles) == 2:
-            v1_v, v2_v = vals[0], vals[1]
-            if isinstance(v1_v, (int, float)) and v1_v != 0:
-                pct = ((v2_v - v1_v) / v1_v) * 100.0
+        if len(active_profiles) >= 2:
+            v_first, v_last = vals[0], vals[-1]
+            if isinstance(v_first, (int, float)) and v_first != 0:
+                pct = ((v_last - v_first) / v_first) * 100.0
                 color = "green" if (pct < 0 if lower_is_better else pct > 0) else "yellow"
                 row.append(f"[{color}]{pct:+.1f}%[/]")
             else:
-                row.append(f"{v2_v - v1_v:+.1f}" if isinstance(v1_v, (int, float)) else "-")
+                row.append(f"{v_last - v_first:+.1f}" if isinstance(v_first, (int, float)) else "-")
         table.add_row(*row)
 
     add_row("Games", "games", "{:d}", lower_is_better=False)

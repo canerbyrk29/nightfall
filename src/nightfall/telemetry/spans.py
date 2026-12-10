@@ -158,6 +158,8 @@ def chat_span(
             attrs["gen_ai.request.max_tokens"] = int(params["max_tokens"])
         if params.get("seed") is not None:
             attrs["gen_ai.request.seed"] = str(params["seed"])
+        if params.get("reasoning_effort") is not None:
+            attrs["nightfall.reasoning_effort"] = str(params["reasoning_effort"])
 
     with sentry_sdk.start_span(name=f"chat {model}", attributes=attrs) as span:
         yield span

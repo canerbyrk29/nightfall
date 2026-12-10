@@ -22,7 +22,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Run N sequential Nightfall games for a given agent profile."
     )
     parser.add_argument("--config", type=Path, default=None, help="Optional YAML config path.")
-    parser.add_argument("--profile", choices=["v1", "v2"], default="v1", help="Agent profile.")
+    parser.add_argument("--profile", choices=["v1", "v2", "v3"], default="v1", help="Agent profile.")
     parser.add_argument("--games", type=int, default=5, help="Number of games to run.")
     parser.add_argument("--seed-start", type=int, default=1, help="First RNG seed.")
     parser.add_argument("--model", type=str, default=None, help="Override LM Studio model ID.")

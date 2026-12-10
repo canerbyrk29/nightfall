@@ -527,7 +527,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     play_cmd = subparsers.add_parser("play", help="Play a single Nightfall game with Rich UI and Sentry tracing.")
-    play_cmd.add_argument("--profile", choices=["v1", "v2"], default=None, help="Agent profile (v1 or v2).")
+    play_cmd.add_argument("--profile", choices=["v1", "v2", "v3"], default=None, help="Agent profile (v1, v2, or v3).")
     play_cmd.add_argument("--seed", type=int, default=None, help="Deterministic RNG seed.")
     play_cmd.add_argument("--game-id", type=str, default=None, help="Custom game ID (default auto-generated).")
     play_cmd.add_argument("--model", type=str, default=None, help="Override LM Studio model ID.")
@@ -549,7 +549,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     batch_cmd = subparsers.add_parser("batch", help="Run a sequential batch of Nightfall games.")
-    batch_cmd.add_argument("--profile", choices=["v1", "v2"], default="v1", help="Agent profile.")
+    batch_cmd.add_argument("--profile", choices=["v1", "v2", "v3"], default="v1", help="Agent profile.")
     batch_cmd.add_argument("--games", type=int, default=5, help="Number of games to run.")
     batch_cmd.add_argument("--seed-start", type=int, default=1, help="Starting RNG seed.")
     batch_cmd.add_argument("--model", type=str, default=None, help="Override LM Studio model ID.")

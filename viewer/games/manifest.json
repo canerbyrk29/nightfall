@@ -8,7 +8,17 @@
       "seed": 4,
       "days": 3,
       "tokens": 105292,
-      "highlight": "Doctor Mara saves the village two nights straight; village eliminates Vampire Viktor on Day 2; v2 rolling memory caps peak input at 1,421 tokens across 61 calls."
+      "highlight": "Doctor Mara saves the village two nights straight; village eliminates Vampire Viktor on Day 2; v2 rolling memory caps peak input at 1,421 tokens across 61 calls — yet max_tokens=1536 triggered a 28.1s fallback."
+    },
+    {
+      "id": "v3_s0004",
+      "file": "games/v3_s0004.jsonl",
+      "title": "Adaptive Reasoning Rescue (v3 · Seed 4)",
+      "profile": "v3",
+      "seed": 4,
+      "days": 2,
+      "tokens": 45720,
+      "highlight": "Same Seed 4 with v3 adaptive reasoning_effort: Doctor Mara saves Night 1 again, 4 truncated social turns auto-rescue in 2.0s–2.8s on retry (effort=none), 0 fallbacks, 0 tool errors, 3x faster than v2."
     },
     {
       "id": "v1_s0005",

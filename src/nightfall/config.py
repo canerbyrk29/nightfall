@@ -54,7 +54,7 @@ class GameConfig(BaseModel):
 class AgentConfig(BaseModel):
     """Agent profile and generation parameters."""
 
-    profile: Literal["v1", "v2"] = "v1"
+    profile: Literal["v1", "v2", "v3"] = "v1"
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)
     max_tokens: int = Field(default=512, ge=32, le=8192)
     token_budget: int = Field(default=2048, ge=256)
