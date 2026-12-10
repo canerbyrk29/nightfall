@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nightfall"
+version = "0.1.0"
+description = "A multi-agent vampire social deduction game played by local AI agents and traced with Sentry."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "openai==3.66.0",
+    "sentry-sdk==3.0.2",
+    "pydantic==2.14.4",
+    "rich==15.0.0",
+    "python-dotenv==1.2.4",
+    "pyyaml==6.0.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+]
+
+[project.scripts]
+nightfall = "nightfall.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

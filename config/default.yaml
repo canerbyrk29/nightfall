@@ -1,0 +1,37 @@
+# Nightfall default game, agent, and telemetry configuration.
+# Environment variables (.env) override LM Studio and Sentry settings.
+
+game:
+  players: 6
+  roles:
+    vampire: 2
+    seer: 1
+    doctor: 1
+    villager: 2
+  whisper_rounds: 1
+  discussion_rounds: 2
+  max_days: 6
+  seed: 42
+
+agent:
+  profile: v1 # v1 (naive) or v2 (fixed)
+  temperature: 0.7
+  max_tokens: 1024
+  token_budget: 1400 # used by v2 rolling memory / context guard
+  max_steps_per_turn: 3 # used by v2 to prevent tool retry loops
+
+llm:
+  base_url: http://localhost:5529/v1
+  api_key: lm-studio
+  model_id: "qwen3.5-9b" # overridden by MODEL_ID env var or auto-detected from /v1/models
+  timeout_seconds: 120.0
+  max_retries: 1
+
+telemetry:
+  enabled: true
+  environment: local
+  conversation_mode: game # game | player
+  org_url: "" # overridden by SENTRY_ORG_URL env var
+
+logging:
+  runs_dir: runs

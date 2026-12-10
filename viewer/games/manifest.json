@@ -1,0 +1,44 @@
+{
+  "games": [
+    {
+      "id": "v2_s0004",
+      "file": "games/v2_s0004.jsonl",
+      "title": "The Three-Night Siege (v2 · Seed 4)",
+      "profile": "v2",
+      "seed": 4,
+      "days": 3,
+      "tokens": 105292,
+      "highlight": "Doctor Mara saves the village two nights straight; village eliminates Vampire Viktor on Day 2; v2 rolling memory caps peak input at 1,421 tokens across 61 calls."
+    },
+    {
+      "id": "v1_s0005",
+      "file": "games/v1_s0005.jsonl",
+      "title": "The Self-Vote Spiral (v1 · Seed 5)",
+      "profile": "v1",
+      "seed": 5,
+      "days": 1,
+      "tokens": 44675,
+      "highlight": "Villager Tomas votes for himself (Sentry Tool Error: SelfVote), then burns 1,002 reasoning tokens on retry before truncating to abstain — 5,867 tokens wasted on one turn."
+    },
+    {
+      "id": "v1_s0003",
+      "file": "games/v1_s0003.jsonl",
+      "title": "The Token Snowball & Doomed Seer (v1 · Seed 3)",
+      "profile": "v1",
+      "seed": 3,
+      "days": 2,
+      "tokens": 80713,
+      "highlight": "Seer Elias catches Vampire Viktor on Night 1 and tells the village — yet gets voted out anyway. Full-transcript memory snowballs input tokens 5.49x (617 -> 3,385)."
+    },
+    {
+      "id": "v2_s0001",
+      "file": "games/v2_s0001.jsonl",
+      "title": "Clean v2 Baseline vs. v1 (v2 · Seed 1)",
+      "profile": "v2",
+      "seed": 1,
+      "days": 1,
+      "tokens": 31203,
+      "highlight": "Zero tool errors, zero free-text bypasses, 42.1% fewer tokens and 37.9% faster than v1 on the exact same seed."
+    }
+  ]
+}

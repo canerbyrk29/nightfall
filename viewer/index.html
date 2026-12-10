@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIGHTFALL — AI Vampire Village Replay &amp; Detective Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="detective-off">
+  <div class="atmosphere" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="brand">
+      <div class="moon-crest" aria-hidden="true"></div>
+      <div>
+        <p class="eyebrow">DEV &times; SENTRY AGENT TRACING CHALLENGE</p>
+        <h1>NIGHTFALL</h1>
+        <p class="subtitle">Six local AI agents (`qwen3.5-9b`). Two hidden vampires. Every lie traced in Sentry.</p>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="control-group">
+        <label for="game-select">Match Archive</label>
+        <select id="game-select" aria-label="Select bundled game"></select>
+      </div>
+
+      <label class="file-upload-btn" title="Load any local runs/<game_id>/game.jsonl">
+        <input type="file" id="jsonl-file" accept=".jsonl,.json,.txt" />
+        <span>Load JSONL</span>
+      </label>
+
+      <button id="detective-toggle" class="detective-btn" type="button" aria-pressed="false">
+        <span class="dot"></span>
+        <span class="label">Detective Mode: OFF</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="dossier-strip">
+    <div class="highlight-card">
+      <div class="highlight-head">
+        <span id="meta-badge" class="profile-pill">V2</span>
+        <h2 id="game-title">Loading Nightfall match...</h2>
+      </div>
+      <p id="game-highlight" class="highlight-text"></p>
+      <div class="sentry-links" id="sentry-links"></div>
+    </div>
+
+    <div class="telemetry-panel">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="sparkline-box">
+        <div class="sparkline-header">
+          <span>Input Tokens / LLM Call</span>
+          <span id="sparkline-stats" class="mono"></span>
+        </div>
+        <svg id="token-sparkline" viewBox="0 0 360 66" preserveAspectRatio="none" role="img" aria-label="Input token trajectory"></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="roster-section" aria-label="Village Roster">
+    <div class="section-label">
+      <span>Village Roster</span>
+      <span id="roster-hint" class="mono dim">Roles hidden until revealed (enable Detective Mode to inspect)</span>
+    </div>
+    <div id="roster-grid" class="roster-grid"></div>
+  </section>
+
+  <section class="playback-bar" aria-label="Replay Playback Controls">
+    <div class="playback-buttons">
+      <button id="btn-reset" type="button" title="Jump to start">&#x23EE; Start</button>
+      <button id="btn-prev" type="button" title="Previous event">&#x25C0; Prev</button>
+      <button id="btn-play" type="button" class="primary" title="Auto-play replay">&#x25B6; Play</button>
+      <button id="btn-next" type="button" title="Next event">Next &#x25B6;</button>
+      <button id="btn-all" type="button" title="Reveal entire match">Show All</button>
+    </div>
+    <div class="playback-status">
+      <span id="step-counter" class="mono">0 / 0</span>
+      <input id="step-slider" type="range" min="0" max="0" value="0" aria-label="Timeline position" />
+    </div>
+  </section>
+
+  <main class="stage">
+    <div class="column-headers">
+      <div class="col-head public-head">
+        <h3>Village Square — Public Record</h3>
+        <span class="mono">What every living villager hears &amp; sees</span>
+      </div>
+      <div class="col-head private-head">
+        <h3>Detective&rsquo;s Dossier — Private Mind &amp; Traces</h3>
+        <span class="mono">Secret reasoning, coven whispers &amp; Sentry tool spans</span>
+      </div>
+    </div>
+
+    <div id="sealed-banner" class="sealed-banner">
+      <div>
+        <strong>Private Mind Sealed.</strong>
+        You are viewing Nightfall through a villager&rsquo;s eyes. Toggle <em>Detective Mode</em> to reveal hidden vampire whispers, Seer verdicts, internal reasoning, and Sentry tool errors side-by-side.
+      </div>
+      <button id="sealed-unlock-btn" type="button">Reveal Detective View</button>
+    </div>
+
+    <div id="timeline" class="timeline" aria-live="polite"></div>
+  </main>
+
+  <footer class="footer">
+    <span>NIGHTFALL &middot; Hand-rolled open-source Python harness on local LM Studio (`qwen3.5-9b`) &middot; Traced with Sentry SDK 3.x</span>
+    <span class="mono">Zero secrets bundled &mdash; static replay viewer</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
