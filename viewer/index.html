@@ -13,7 +13,7 @@
   />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="detective-off">
+<body class="detective-off is-loading">
   <div class="atmosphere" aria-hidden="true"></div>
 
   <header class="masthead">
@@ -37,25 +37,48 @@
         <span>Load JSONL</span>
       </label>
 
-      <button id="detective-toggle" class="detective-btn" type="button" aria-pressed="false">
+      <button id="detective-toggle" class="detective-btn" type="button" aria-pressed="false" title="Toggle Detective Mode (Shortcut: D)">
         <span class="dot"></span>
         <span class="label">Detective Mode: OFF</span>
       </button>
+
+      <button id="judge-guide-btn" class="guide-btn" type="button" aria-haspopup="dialog" aria-controls="judge-guide-modal" title="How It Works &amp; Judge Guide (Shortcut: ?)">
+        <span class="q-mark">?</span>
+        <span>Judge Guide</span>
+      </button>
     </div>
   </header>
+
+  <div id="onboarding-tip" class="onboarding-tip hidden" role="status">
+    <span class="tip-copy">
+      <strong class="mono tip-tag">JUDGE TIP</strong>
+      Press <kbd>D</kbd> (or toggle <strong>Detective Mode</strong>) to reveal hidden vampire reasoning &amp; Sentry anomalies, or jump straight to highlights using <strong>Key Moments</strong> below.
+      <button id="tip-open-guide" class="tip-link" type="button">How it works</button>
+    </span>
+    <button id="tip-dismiss" class="tip-dismiss" type="button" aria-label="Dismiss tip">&times;</button>
+  </div>
 
   <section class="dossier-strip">
     <div class="highlight-card">
       <div class="highlight-head">
         <span id="meta-badge" class="profile-pill">V2</span>
-        <h2 id="game-title">Loading Nightfall match...</h2>
+        <h2 id="game-title">
+          <span class="inline-loader"><span class="spinner" aria-hidden="true"></span> Preparing match dossier&hellip;</span>
+        </h2>
       </div>
-      <p id="game-highlight" class="highlight-text"></p>
+      <p id="game-highlight" class="highlight-text">
+        <span class="skeleton-line"></span>
+      </p>
       <div class="sentry-links" id="sentry-links"></div>
     </div>
 
     <div class="telemetry-panel">
-      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi"><span class="k-label">Total Tokens</span><span class="k-val skeleton-val">&nbsp;</span></div>
+        <div class="kpi"><span class="k-label">Peak Input / Call</span><span class="k-val skeleton-val">&nbsp;</span></div>
+        <div class="kpi"><span class="k-label">LLM Calls</span><span class="k-val skeleton-val">&nbsp;</span></div>
+        <div class="kpi"><span class="k-label">Tool Errors</span><span class="k-val skeleton-val">&nbsp;</span></div>
+      </div>
       <div class="sparkline-box">
         <div class="sparkline-header">
           <span>Input Tokens / LLM Call</span>
@@ -71,20 +94,37 @@
       <span>Village Roster</span>
       <span id="roster-hint" class="mono dim">Roles hidden until revealed (enable Detective Mode to inspect)</span>
     </div>
-    <div id="roster-grid" class="roster-grid"></div>
+    <div id="roster-grid" class="roster-grid">
+      <div class="villager-card skeleton-card"></div>
+      <div class="villager-card skeleton-card"></div>
+      <div class="villager-card skeleton-card"></div>
+      <div class="villager-card skeleton-card"></div>
+      <div class="villager-card skeleton-card"></div>
+      <div class="villager-card skeleton-card"></div>
+    </div>
   </section>
 
   <section class="playback-bar" aria-label="Replay Playback Controls">
-    <div class="playback-buttons">
-      <button id="btn-reset" type="button" title="Jump to start">&#x23EE; Start</button>
-      <button id="btn-prev" type="button" title="Previous event">&#x25C0; Prev</button>
-      <button id="btn-play" type="button" class="primary" title="Auto-play replay">&#x25B6; Play</button>
-      <button id="btn-next" type="button" title="Next event">Next &#x25B6;</button>
-      <button id="btn-all" type="button" title="Reveal entire match">Show All</button>
+    <div class="playback-top">
+      <div class="playback-buttons">
+        <button id="btn-reset" type="button" title="Jump to start">&#x23EE; Start</button>
+        <button id="btn-prev" type="button" title="Previous event (ArrowLeft)">&#x25C0; Prev</button>
+        <button id="btn-play" type="button" class="primary" title="Auto-play replay">&#x25B6; Play</button>
+        <button id="btn-next" type="button" title="Next event (ArrowRight)">Next &#x25B6;</button>
+        <button id="btn-all" type="button" title="Reveal entire match">Show All</button>
+      </div>
+      <div class="playback-status">
+        <span id="step-counter" class="mono">0 / 0</span>
+        <input id="step-slider" type="range" min="0" max="0" value="0" aria-label="Timeline position" />
+      </div>
+      <div class="shortcuts-hint mono dim" aria-label="Keyboard shortcuts">
+        Keys: <kbd>&larr;</kbd><kbd>&rarr;</kbd> step &middot; <kbd>D</kbd> detective &middot; <kbd>?</kbd> guide
+      </div>
     </div>
-    <div class="playback-status">
-      <span id="step-counter" class="mono">0 / 0</span>
-      <input id="step-slider" type="range" min="0" max="0" value="0" aria-label="Timeline position" />
+
+    <div class="key-moments-row" aria-label="Jump to Key Moments">
+      <span class="km-label mono">Jump to Key Moments</span>
+      <div id="key-moments-list" class="key-moments-list"></div>
     </div>
   </section>
 
@@ -103,18 +143,82 @@
     <div id="sealed-banner" class="sealed-banner">
       <div>
         <strong>Private Mind Sealed.</strong>
-        You are viewing Nightfall through a villager&rsquo;s eyes. Toggle <em>Detective Mode</em> to reveal hidden vampire whispers, Seer verdicts, internal reasoning, and Sentry tool errors side-by-side.
+        You are viewing Nightfall through a villager&rsquo;s eyes. Toggle <em>Detective Mode</em> (or press <kbd>D</kbd>) to reveal hidden vampire whispers, Seer verdicts, internal reasoning, and Sentry tool anomalies side-by-side.
       </div>
       <button id="sealed-unlock-btn" type="button">Reveal Detective View</button>
     </div>
 
-    <div id="timeline" class="timeline" aria-live="polite"></div>
+    <div id="timeline" class="timeline" aria-live="polite">
+      <div class="timeline-loader">
+        <span class="spinner" aria-hidden="true"></span>
+        <span class="mono dim">Loading replay timeline&hellip;</span>
+      </div>
+    </div>
   </main>
 
   <footer class="footer">
     <span>NIGHTFALL &middot; Hand-rolled open-source Python harness on local LM Studio (<code class="mono">qwen3.5-9b</code>) &middot; Traced with Sentry SDK 3.x</span>
-    <span class="mono">Zero secrets bundled &mdash; "Open in Sentry" links point to the author&rsquo;s private Sentry org (access required)</span>
+    <span class="mono">Zero secrets bundled &mdash; &ldquo;Open in Sentry&rdquo; links point to the author&rsquo;s private Sentry org; full span &amp; token data is mirrored in Detective&rsquo;s Dossier</span>
   </footer>
+
+  <!-- Judge Guide Modal -->
+  <div id="judge-guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">QUICK WALKTHROUGH</p>
+          <h2 id="guide-modal-title">How It Works &amp; Judge Guide</h2>
+        </div>
+        <button id="guide-close-btn" class="modal-close" type="button" aria-label="Close Judge Guide">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="guide-step">
+          <div class="step-num mono">01</div>
+          <div>
+            <h3>Detective Mode ON <span class="mono step-kbd">(<kbd>D</kbd>)</span></h3>
+            <p>Unlocks the right-hand <strong>Detective&rsquo;s Dossier</strong>: secret vampire coven whispers, Seer &amp; Doctor night actions, each agent&rsquo;s verbatim <em>Private Mind</em> next to their public village speech, and every Sentry tool error or fallback.</p>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="step-num mono">02</div>
+          <div>
+            <h3>Jump to Key Moments</h3>
+            <p>Skip stepping through all 72 events manually. Use the <strong>Key Moments</strong> pills beneath the playback bar to jump straight to Doctor Mara&rsquo;s Night 1 save, the 28.1s Day 2 tool fallback anomaly, or Vampire Tomas&rsquo;s Day 3 final betrayal.</p>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="step-num mono">03</div>
+          <div>
+            <h3>Sentry Observability Mirrored Live</h3>
+            <p>Every card carries the real local <code class="mono">qwen3.5-9b</code> token usage and latency from Sentry SDK 3.x spans. Compare <strong>v2&rsquo;s 1,400-token rolling memory cap</strong> against <strong>v1&rsquo;s 5.49&times; token snowball</strong> and inspect silent fallback breaks (highlighted with <span class="anomaly-pill-inline">Sentry Anomaly Caught</span>).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="mono dim">Shortcuts: <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> step &middot; <kbd>D</kbd> Detective Mode &middot; <kbd>Esc</kbd> close</span>
+        <div class="modal-actions">
+          <button id="guide-enable-detective" class="detective-btn" type="button">
+            <span class="dot"></span>
+            <span>Turn On Detective Mode</span>
+          </button>
+          <button id="guide-done-btn" class="primary-btn" type="button">Start Inspecting</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-intrusive Detective Prompt Toast -->
+  <div id="detective-toast" class="detective-toast hidden" role="status" aria-live="polite">
+    <div class="toast-text" id="toast-message"></div>
+    <div class="toast-actions">
+      <button id="toast-enable-btn" type="button" class="toast-cta">Enable Detective Mode (D)</button>
+      <button id="toast-close-btn" type="button" class="toast-dismiss" aria-label="Dismiss">&times;</button>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

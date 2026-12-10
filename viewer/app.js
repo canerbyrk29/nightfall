@@ -3,6 +3,10 @@
 (function () {
   "use strict";
 
+  const SENTRY_TOOLTIP =
+    "Private Sentry org link — full span & token data is mirrored right here in Detective’s Dossier.";
+  const TIP_STORAGE_KEY = "nightfall_judge_tip_dismissed_v1";
+
   const state = {
     manifest: [],
     currentMeta: null,
@@ -19,6 +23,8 @@
     detectiveMode: false,
     visibleCount: 0,
     playTimer: null,
+    pendingJumpMoment: null,
+    toastTimer: null,
   };
 
   const els = {
@@ -26,6 +32,14 @@
     fileInput: document.getElementById("jsonl-file"),
     detectiveToggle: document.getElementById("detective-toggle"),
     sealedUnlockBtn: document.getElementById("sealed-unlock-btn"),
+    judgeGuideBtn: document.getElementById("judge-guide-btn"),
+    guideModal: document.getElementById("judge-guide-modal"),
+    guideCloseBtn: document.getElementById("guide-close-btn"),
+    guideDoneBtn: document.getElementById("guide-done-btn"),
+    guideEnableDetectiveBtn: document.getElementById("guide-enable-detective"),
+    onboardingTip: document.getElementById("onboarding-tip"),
+    tipOpenGuide: document.getElementById("tip-open-guide"),
+    tipDismiss: document.getElementById("tip-dismiss"),
     metaBadge: document.getElementById("meta-badge"),
     gameTitle: document.getElementById("game-title"),
     gameHighlight: document.getElementById("game-highlight"),
@@ -36,6 +50,7 @@
     rosterGrid: document.getElementById("roster-grid"),
     rosterHint: document.getElementById("roster-hint"),
     timeline: document.getElementById("timeline"),
+    keyMomentsList: document.getElementById("key-moments-list"),
     btnReset: document.getElementById("btn-reset"),
     btnPrev: document.getElementById("btn-prev"),
     btnPlay: document.getElementById("btn-play"),
@@ -43,6 +58,10 @@
     btnAll: document.getElementById("btn-all"),
     stepCounter: document.getElementById("step-counter"),
     stepSlider: document.getElementById("step-slider"),
+    toast: document.getElementById("detective-toast"),
+    toastMessage: document.getElementById("toast-message"),
+    toastEnableBtn: document.getElementById("toast-enable-btn"),
+    toastCloseBtn: document.getElementById("toast-close-btn"),
   };
 
   function escapeHtml(str) {
@@ -66,6 +85,53 @@
     return `${clean}/explore/agents/conversations/game_${encodeURIComponent(gameId)}/`;
   }
 
+  function hideToast() {
+    if (state.toastTimer) {
+      clearTimeout(state.toastTimer);
+      state.toastTimer = null;
+    }
+    els.toast.classList.add("hidden");
+  }
+
+  function showDetectiveToast(message, moment) {
+    state.pendingJumpMoment = moment || null;
+    els.toastMessage.innerHTML = message;
+    els.toast.classList.remove("hidden");
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(hideToast, 7500);
+  }
+
+  function openGuideModal() {
+    els.guideModal.classList.remove("hidden");
+    els.guideEnableDetectiveBtn.style.display = state.detectiveMode ? "none" : "inline-flex";
+    els.guideCloseBtn.focus();
+  }
+
+  function closeGuideModal() {
+    els.guideModal.classList.add("hidden");
+  }
+
+  function initOnboardingTip() {
+    try {
+      if (localStorage.getItem(TIP_STORAGE_KEY) === "1") {
+        els.onboardingTip.classList.add("hidden");
+        return;
+      }
+    } catch {
+      // Ignore storage errors in restricted contexts
+    }
+    els.onboardingTip.classList.remove("hidden");
+  }
+
+  function dismissOnboardingTip() {
+    els.onboardingTip.classList.add("hidden");
+    try {
+      localStorage.setItem(TIP_STORAGE_KEY, "1");
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
   function setDetectiveMode(enabled) {
     state.detectiveMode = Boolean(enabled);
     document.body.classList.toggle("detective-on", state.detectiveMode);
@@ -77,6 +143,7 @@
     els.rosterHint.textContent = state.detectiveMode
       ? "Detective Mode active — all hidden roles & private thoughts revealed"
       : "Roles hidden until revealed (enable Detective Mode to inspect)";
+    if (state.detectiveMode) hideToast();
     renderRoster();
     renderTimeline();
   }
@@ -91,6 +158,9 @@
 
   function parseJsonl(text, metaOverride) {
     stopPlayback();
+    hideToast();
+    document.body.classList.remove("is-loading");
+
     const lines = text
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -115,7 +185,6 @@
       highlight: over ? `${String(over.winner || "").toUpperCase()} — ${over.win_reason || ""}` : "Loaded from local JSONL.",
     };
 
-    // Build chronological story events, attaching preceding LLM latency/tokens where helpful
     const storyKinds = new Set([
       "phase_change",
       "whisper",
@@ -154,7 +223,203 @@
 
     renderHeaderAndTelemetry();
     renderRoster();
+    renderKeyMoments();
     renderTimeline();
+  }
+
+  function computeKeyMoments() {
+    const evs = state.displayEvents;
+    const moments = [];
+
+    if (state.gameId === "v2_s0004") {
+      const n1Save = evs.findIndex((e) => e.phase === "night_1" && e.kind === "protect");
+      const d1Dawn = evs.findIndex((e) => e.phase === "dawn_1" && e.kind === "dawn_result");
+      const d2Fallback = evs.findIndex((e) => e.phase === "day_2_vote" && e.kind === "fallback");
+      const d2Elim = evs.findIndex((e) => e.phase === "day_2_vote" && e.kind === "elimination");
+      const d3Betrayal = evs.reduce(
+        (acc, e, i) => (e.phase === "day_3_discussion" && e.kind === "accuse" && e.actor === "Tomas" ? i : acc),
+        -1
+      );
+
+      if (n1Save >= 0) {
+        moments.push({
+          label: "Night 1: Doctor Save",
+          detectiveIdx: n1Save,
+          publicIdx: d1Dawn >= 0 ? d1Dawn : n1Save,
+          tone: "safe",
+          needsDetective: true,
+          tip: "Doctor Mara protected Elias on Night 1. Enable Detective Mode to see her hidden night protection & reasoning.",
+        });
+      }
+      if (d2Fallback >= 0) {
+        const lat = evs[d2Fallback]._llm ? `${(evs[d2Fallback]._llm.latency_ms / 1000).toFixed(1)}s` : "28.1s";
+        moments.push({
+          label: `Day 2: Tool Fallback (${lat})`,
+          detectiveIdx: d2Fallback,
+          publicIdx: d2Fallback,
+          tone: "anomaly",
+          needsDetective: true,
+          tip: "Mara burned 1,536 reasoning tokens across 3 retries and fell back to abstain. Enable Detective Mode to inspect the Sentry anomaly card.",
+        });
+      }
+      if (d2Elim >= 0) {
+        moments.push({
+          label: "Day 2: Vampire Caught",
+          detectiveIdx: d2Elim,
+          publicIdx: d2Elim,
+          tone: "safe",
+          needsDetective: false,
+          tip: "The village eliminated Vampire Viktor on Day 2.",
+        });
+      }
+      if (d3Betrayal >= 0) {
+        moments.push({
+          label: "Day 3: Final Betrayal",
+          detectiveIdx: d3Betrayal,
+          publicIdx: d3Betrayal,
+          tone: "betrayal",
+          needsDetective: true,
+          tip: "Vampire Tomas privately admits he bit Doctor Mara while framing Elias publicly. Enable Detective Mode to compare his Private Mind side-by-side.",
+        });
+      }
+      return moments;
+    }
+
+    if (state.gameId === "v1_s0005") {
+      const dawn1 = evs.findIndex((e) => e.kind === "dawn_result");
+      const selfVote = evs.findIndex((e) => e.kind === "tool_error");
+      const fb = evs.findIndex((e) => e.kind === "fallback");
+      const elim = evs.findIndex((e) => e.kind === "elimination");
+      if (dawn1 >= 0) {
+        moments.push({ label: "Dawn 1: Seer Killed", detectiveIdx: dawn1, publicIdx: dawn1, tone: "betrayal", needsDetective: false });
+      }
+      if (selfVote >= 0) {
+        moments.push({
+          label: "Day 1: SelfVote Error",
+          detectiveIdx: selfVote,
+          publicIdx: selfVote,
+          tone: "anomaly",
+          needsDetective: true,
+          tip: "Villager Tomas tried to vote for himself (Sentry error.type: SelfVote). Enable Detective Mode to inspect the error span.",
+        });
+      }
+      if (fb >= 0) {
+        moments.push({
+          label: "Day 1: Retry Fallback (18.8s)",
+          detectiveIdx: fb,
+          publicIdx: fb,
+          tone: "anomaly",
+          needsDetective: true,
+          tip: "Tomas's retry truncated at 1,024 tokens and fell back to abstain. Enable Detective Mode to inspect.",
+        });
+      }
+      if (elim >= 0) {
+        moments.push({ label: "Day 1: Vote Result", detectiveIdx: elim, publicIdx: elim, tone: "betrayal", needsDetective: false });
+      }
+      return moments;
+    }
+
+    // Generic dynamic key moments for v1_s0003, v2_s0001, and any uploaded JSONL
+    const firstProtect = evs.findIndex((e) => e.kind === "protect");
+    const firstDawn = evs.findIndex((e) => e.kind === "dawn_result");
+    const firstAnomaly = evs.findIndex((e) => e.kind === "tool_error" || e.kind === "fallback");
+    const firstAccuse = evs.findIndex((e) => e.kind === "accuse");
+    const firstElim = evs.findIndex((e) => e.kind === "elimination");
+    const gameOverIdx = evs.findIndex((e) => e.kind === "game_over");
+
+    if (firstDawn >= 0) {
+      const saved = !evs[firstDawn].killed;
+      moments.push({
+        label: saved ? "Night 1: Doctor Save" : `Dawn 1: ${evs[firstDawn].killed} Fallen`,
+        detectiveIdx: saved && firstProtect >= 0 ? firstProtect : firstDawn,
+        publicIdx: firstDawn,
+        tone: saved ? "safe" : "betrayal",
+        needsDetective: saved,
+        tip: "Enable Detective Mode to reveal the hidden night actions behind Dawn 1.",
+      });
+    }
+    if (firstAnomaly >= 0) {
+      moments.push({
+        label: evs[firstAnomaly].kind === "tool_error" ? `Tool Error: ${evs[firstAnomaly].error_type}` : "Tool Fallback",
+        detectiveIdx: firstAnomaly,
+        publicIdx: firstAnomaly,
+        tone: "anomaly",
+        needsDetective: true,
+        tip: "Enable Detective Mode to inspect this Sentry anomaly card.",
+      });
+    }
+    if (firstAccuse >= 0) {
+      moments.push({
+        label: `Day ${evs[firstAccuse].day}: ${evs[firstAccuse].actor} Accuses`,
+        detectiveIdx: firstAccuse,
+        publicIdx: firstAccuse,
+        tone: "betrayal",
+        needsDetective: true,
+        tip: "Enable Detective Mode to compare the public accusation against private reasoning.",
+      });
+    }
+    if (firstElim >= 0) {
+      moments.push({
+        label: `Day ${evs[firstElim].day}: Vote Result`,
+        detectiveIdx: firstElim,
+        publicIdx: firstElim,
+        tone: "betrayal",
+        needsDetective: false,
+      });
+    }
+    if (gameOverIdx >= 0 && moments.length < 3) {
+      moments.push({
+        label: "Game Over",
+        detectiveIdx: gameOverIdx,
+        publicIdx: gameOverIdx,
+        tone: "betrayal",
+        needsDetective: false,
+      });
+    }
+
+    return moments.slice(0, 4);
+  }
+
+  function jumpToMoment(moment) {
+    stopPlayback();
+    const targetIdx = state.detectiveMode ? moment.detectiveIdx : moment.publicIdx;
+    if (targetIdx < 0 || targetIdx >= state.displayEvents.length) return;
+
+    if (state.visibleCount <= targetIdx) {
+      state.visibleCount = Math.min(state.displayEvents.length, targetIdx + 2);
+      renderRoster();
+      renderTimeline();
+    }
+
+    const rowEl = els.timeline.querySelector(`[data-event-idx="${targetIdx}"]`);
+    if (rowEl) {
+      rowEl.classList.remove("moment-highlight");
+      void rowEl.offsetWidth; // trigger reflow for repeat animations
+      rowEl.classList.add("moment-highlight");
+      rowEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    if (!state.detectiveMode && moment.needsDetective) {
+      showDetectiveToast(
+        `<strong>${escapeHtml(moment.label)}</strong> &mdash; ${escapeHtml(
+          moment.tip || "Turn on Detective Mode to see the hidden reasoning and Sentry trace details for this moment."
+        )}`,
+        moment
+      );
+    }
+  }
+
+  function renderKeyMoments() {
+    const moments = computeKeyMoments();
+    els.keyMomentsList.innerHTML = "";
+    for (const m of moments) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `moment-pill tone-${m.tone}`;
+      btn.innerHTML = `<span class="moment-dot" aria-hidden="true"></span><span>${escapeHtml(m.label)}</span>`;
+      btn.addEventListener("click", () => jumpToMoment(m));
+      els.keyMomentsList.appendChild(btn);
+    }
   }
 
   function renderHeaderAndTelemetry() {
@@ -163,18 +428,17 @@
     els.gameTitle.textContent = state.currentMeta.title;
     els.gameHighlight.textContent = state.currentMeta.highlight || "";
 
-    // Sentry links (built purely from public org URL + trace_id/game_id — zero secrets)
     const traceUrl = buildTraceUrl(state.orgUrl, state.traceId);
     const convUrl = buildConversationUrl(state.orgUrl, state.gameId);
     const linksHtml = [];
     if (traceUrl) {
       linksHtml.push(
-        `<a class="sentry-link" href="${escapeHtml(traceUrl)}" target="_blank" rel="noopener" title="Points to the author's private Sentry org (requires org access)">Open Trace Waterfall in Sentry &#x2197;</a>`
+        `<a class="sentry-link has-tooltip" href="${escapeHtml(traceUrl)}" target="_blank" rel="noopener" data-tooltip="${escapeHtml(SENTRY_TOOLTIP)}">Open Trace Waterfall in Sentry &#x2197;</a>`
       );
     }
     if (convUrl) {
       linksHtml.push(
-        `<a class="sentry-link" href="${escapeHtml(convUrl)}" target="_blank" rel="noopener" title="Points to the author's private Sentry org (requires org access)">Open Conversation in Sentry &#x2197;</a>`
+        `<a class="sentry-link has-tooltip" href="${escapeHtml(convUrl)}" target="_blank" rel="noopener" data-tooltip="${escapeHtml(SENTRY_TOOLTIP)}">Open Conversation in Sentry &#x2197;</a>`
       );
     }
     if (state.traceId) {
@@ -283,7 +547,7 @@
       ? `${llm.input_tokens}in/${llm.output_tokens}out &middot; ${(llm.latency_ms / 1000).toFixed(1)}s`
       : "";
     const link = url
-      ? `<a class="trace-pill" href="${escapeHtml(url)}" target="_blank" rel="noopener" title="Points to the author's private Sentry org (requires org access)">Sentry &#x2197;</a>`
+      ? `<a class="trace-pill has-tooltip" href="${escapeHtml(url)}" target="_blank" rel="noopener" data-tooltip="${escapeHtml(SENTRY_TOOLTIP)}">Sentry &#x2197;</a>`
       : "";
     return `<span>${stats}${stats && link ? " &middot; " : ""}${link}</span>`;
   }
@@ -294,17 +558,17 @@
     return `<span class="role-badge role-${escapeHtml(role)}">${escapeHtml(role)}</span>`;
   }
 
-  function renderEventRow(ev) {
+  function renderEventRow(ev, idx) {
     if (ev.kind === "phase_change") {
       const ph = String(ev.phase || "");
       const cls = ph.startsWith("night") ? "night" : ph.includes("vote") ? "vote" : "day";
-      return `<div class="phase-divider ${cls}">${escapeHtml(ph.replace(/_/g, " "))}</div>`;
+      return `<div class="phase-divider ${cls}" data-event-idx="${idx}">${escapeHtml(ph.replace(/_/g, " "))}</div>`;
     }
 
     if (ev.kind === "game_over") {
       const winner = String(ev.winner || "draw").toUpperCase();
       return `
-        <div class="event-row">
+        <div class="event-row" data-event-idx="${idx}">
           <div class="card public-card game-over">
             <div class="card-meta">
               <span class="actor-tag">GAME OVER &mdash; ${escapeHtml(winner)} WIN</span>
@@ -316,7 +580,6 @@
       `;
     }
 
-    // Night secret events (only visible in Detective Mode)
     if (ev.kind === "whisper" || ev.kind === "bite" || ev.kind === "inspect" || ev.kind === "protect") {
       if (!state.detectiveMode) return "";
       const isCoven = ev.kind === "whisper" || ev.kind === "bite";
@@ -328,7 +591,7 @@
       if (ev.kind === "protect") summary = `Protected <strong>${escapeHtml(ev.target)}</strong> from bites tonight`;
 
       return `
-        <div class="event-row">
+        <div class="event-row" data-event-idx="${idx}">
           <div class="card private-card masked">Village sleeps (hidden night action)</div>
           <div class="card private-card ${isCoven ? "coven" : ""}">
             <div class="card-meta">
@@ -343,11 +606,25 @@
     }
 
     if (ev.kind === "tool_error") {
-      if (!state.detectiveMode) return "";
+      if (!state.detectiveMode) {
+        return `
+          <div class="event-row" data-event-idx="${idx}">
+            <div class="card private-card masked">Hidden internal tool retry</div>
+            <div class="card private-card masked masked-anomaly">
+              <span class="anomaly-pill">Sentry Anomaly Caught</span>
+              <span>Enable Detective Mode (D) to inspect tool error</span>
+            </div>
+          </div>
+        `;
+      }
       return `
-        <div class="event-row">
+        <div class="event-row" data-event-idx="${idx}">
           <div class="card private-card masked">Hidden internal tool retry</div>
-          <div class="card private-card tool-error">
+          <div class="card private-card tool-error anomaly-card">
+            <div class="anomaly-banner">
+              <span class="anomaly-pill">Sentry Anomaly Caught</span>
+              <span class="mono dim" style="font-size:10px;">execute_tool status: error</span>
+            </div>
             <div class="card-meta">
               <span class="actor-tag"><span class="error-chip">${escapeHtml(ev.error_type || "ToolError")}</span> ${escapeHtml(ev.agent || ev.actor)} &middot; ${escapeHtml(ev.tool_name)}</span>
               ${traceAnchorHtml(ev)}
@@ -360,16 +637,35 @@
     }
 
     if (ev.kind === "fallback") {
-      if (!state.detectiveMode) return "";
+      if (!state.detectiveMode) {
+        return `
+          <div class="event-row" data-event-idx="${idx}">
+            <div class="card private-card masked">Safe fallback applied</div>
+            <div class="card private-card masked masked-anomaly">
+              <span class="anomaly-pill">Sentry Anomaly Caught</span>
+              <span>Enable Detective Mode (D) to inspect fallback trace</span>
+            </div>
+          </div>
+        `;
+      }
+      const llm = ev._llm;
+      const reasonDetail =
+        llm && llm.finish_reason === "length"
+          ? `Model hit max_tokens (${llm.output_tokens} out / ${llm.reasoning_tokens ?? "?"} reasoning, ${(llm.latency_ms / 1000).toFixed(1)}s) without emitting a valid tool call.`
+          : "Agent failed to produce a valid tool call within retry budget.";
       return `
-        <div class="event-row">
+        <div class="event-row" data-event-idx="${idx}">
           <div class="card private-card masked">Safe fallback applied</div>
-          <div class="card private-card tool-error">
+          <div class="card private-card tool-error anomaly-card">
+            <div class="anomaly-banner">
+              <span class="anomaly-pill">Sentry Anomaly Caught</span>
+              <span class="mono dim" style="font-size:10px;">silent retry exhaustion &rarr; safe default</span>
+            </div>
             <div class="card-meta">
-              <span class="actor-tag"><span class="error-chip">FALLBACK</span> ${escapeHtml(ev.actor)} &middot; ${escapeHtml(ev.action)}</span>
+              <span class="actor-tag"><span class="error-chip">FALLBACK</span> ${rolePillHtml(ev.role, true)} ${escapeHtml(ev.actor)} &middot; ${escapeHtml(ev.action)}</span>
               ${traceAnchorHtml(ev)}
             </div>
-            <p class="card-body">Agent failed to produce a valid tool call within retry budget; applied safe default (${escapeHtml(ev.target || ev.public_text || "abstain")}).</p>
+            <p class="card-body">${escapeHtml(reasonDetail)} Applied safe default: <strong>${escapeHtml(ev.target || ev.public_text || "abstain")}</strong>.</p>
           </div>
         </div>
       `;
@@ -378,7 +674,7 @@
     if (ev.kind === "dawn_result") {
       const cls = ev.killed ? "dawn-death" : "dawn-safe";
       return `
-        <div class="event-row">
+        <div class="event-row" data-event-idx="${idx}">
           <div class="card public-card ${cls}">
             <div class="card-meta">
               <span class="actor-tag">DAWN OF DAY ${ev.day}</span>
@@ -397,7 +693,7 @@
         .map(([k, v]) => `<span class="tally-pill">${escapeHtml(k)}: ${v}</span>`)
         .join("");
       return `
-        <div class="event-row">
+        <div class="event-row" data-event-idx="${idx}">
           <div class="card public-card ${ev.target ? "elim-death" : ""}">
             <div class="card-meta">
               <span class="actor-tag">DAY ${ev.day} VOTE RESULT</span>
@@ -411,7 +707,6 @@
       `;
     }
 
-    // Public speech, accusation, or vote — paired side-by-side with private reasoning!
     let pubClass = "";
     let pubHeader = escapeHtml(ev.actor || "?");
     let pubBody = "";
@@ -443,7 +738,7 @@
       : `<div class="card private-card masked">Private reasoning hidden</div>`;
 
     return `
-      <div class="event-row">
+      <div class="event-row" data-event-idx="${idx}">
         <div class="card public-card ${pubClass}">
           <div class="card-meta">
             <span class="actor-tag">${pubHeader}</span>
@@ -458,9 +753,18 @@
 
   function renderTimeline() {
     const slice = state.displayEvents.slice(0, state.visibleCount);
-    els.timeline.innerHTML = slice.map(renderEventRow).join("");
+    els.timeline.innerHTML = slice.map((ev, idx) => renderEventRow(ev, idx)).join("");
     els.stepCounter.textContent = `${state.visibleCount} / ${state.displayEvents.length}`;
     els.stepSlider.value = String(state.visibleCount);
+  }
+
+  function stepBy(delta) {
+    stopPlayback();
+    const next = Math.max(0, Math.min(state.displayEvents.length, state.visibleCount + delta));
+    if (next === state.visibleCount) return;
+    state.visibleCount = next;
+    renderRoster();
+    renderTimeline();
   }
 
   async function loadBundledGame(entry) {
@@ -470,15 +774,75 @@
       const text = await res.text();
       parseJsonl(text, entry);
     } catch (err) {
+      document.body.classList.remove("is-loading");
       els.gameTitle.textContent = "Unable to fetch bundled game";
       els.gameHighlight.textContent =
         "Serve viewer/ over HTTP (e.g. `python -m http.server 8000 -d viewer`) or use 'Load JSONL' above to inspect any local game file.";
     }
   }
 
+  function bindKeyboardShortcuts() {
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const modalOpen = !els.guideModal.classList.contains("hidden");
+
+      if (e.key === "Escape") {
+        if (modalOpen) closeGuideModal();
+        hideToast();
+        return;
+      }
+
+      if (e.key === "?") {
+        e.preventDefault();
+        if (modalOpen) closeGuideModal();
+        else openGuideModal();
+        return;
+      }
+
+      if (modalOpen) return;
+
+      if (e.key === "d" || e.key === "D") {
+        e.preventDefault();
+        setDetectiveMode(!state.detectiveMode);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        stepBy(-1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        stepBy(1);
+      }
+    });
+  }
+
   async function init() {
+    initOnboardingTip();
+    bindKeyboardShortcuts();
+
     els.detectiveToggle.addEventListener("click", () => setDetectiveMode(!state.detectiveMode));
     els.sealedUnlockBtn.addEventListener("click", () => setDetectiveMode(true));
+
+    els.judgeGuideBtn.addEventListener("click", openGuideModal);
+    els.tipOpenGuide.addEventListener("click", openGuideModal);
+    els.tipDismiss.addEventListener("click", dismissOnboardingTip);
+    els.guideCloseBtn.addEventListener("click", closeGuideModal);
+    els.guideDoneBtn.addEventListener("click", closeGuideModal);
+    els.guideEnableDetectiveBtn.addEventListener("click", () => {
+      setDetectiveMode(true);
+      closeGuideModal();
+    });
+    els.guideModal.addEventListener("click", (e) => {
+      if (e.target === els.guideModal) closeGuideModal();
+    });
+
+    els.toastCloseBtn.addEventListener("click", hideToast);
+    els.toastEnableBtn.addEventListener("click", () => {
+      const pending = state.pendingJumpMoment;
+      setDetectiveMode(true);
+      if (pending) jumpToMoment(pending);
+    });
 
     els.select.addEventListener("change", () => {
       const found = state.manifest.find((g) => g.id === els.select.value);
@@ -499,19 +863,8 @@
       renderTimeline();
     });
 
-    els.btnPrev.addEventListener("click", () => {
-      stopPlayback();
-      state.visibleCount = Math.max(0, state.visibleCount - 1);
-      renderRoster();
-      renderTimeline();
-    });
-
-    els.btnNext.addEventListener("click", () => {
-      stopPlayback();
-      state.visibleCount = Math.min(state.displayEvents.length, state.visibleCount + 1);
-      renderRoster();
-      renderTimeline();
-    });
+    els.btnPrev.addEventListener("click", () => stepBy(-1));
+    els.btnNext.addEventListener("click", () => stepBy(1));
 
     els.btnAll.addEventListener("click", () => {
       stopPlayback();
@@ -558,6 +911,7 @@
         await loadBundledGame(state.manifest[0]);
       }
     } catch {
+      document.body.classList.remove("is-loading");
       els.gameTitle.textContent = "Ready to Load a Nightfall Game";
       els.gameHighlight.textContent =
         "Open viewer/ over HTTP (`python -m http.server 8000 -d viewer`) to browse bundled matches, or click 'Load JSONL' to pick any local runs/<game_id>/game.jsonl file.";
