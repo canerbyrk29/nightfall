@@ -17,8 +17,12 @@ Every agent has **private reasoning** (what it actually thinks) and **public spe
     python -m http.server 8000 -d viewer
     # Open http://localhost:8000
     ```
-- **Live Demo Link**: `TODO: add GitHub Pages / Netlify URL after deploy`
+- **Live Demo Link**: Push this repo to GitHub and enable **Settings → Pages → GitHub Actions** (`.github/workflows/pages.yml` is already included!), or drag-and-drop `viewer/` to Netlify Drop.
 - **Demo Video**: `TODO: add short video link (Rich terminal -> Replay Viewer -> Sentry Trace/Conversations)`
+
+![Nightfall Replay Viewer — Detective Mode](docs/screenshots/01_viewer_detective_v2_s0004.png)
+![Sentry AI Spans — Input Token Snowball vs v2 Rolling Budget](docs/charts/input_tokens_vs_turn.png)
+![Sentry Failed Tool Call SelfVote](docs/screenshots/11_sentry_failed_tool_selfvote_v1_s0005.png)
 
 ---
 

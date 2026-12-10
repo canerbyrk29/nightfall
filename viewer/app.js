@@ -190,8 +190,8 @@
     const toolErrs = over.total_tool_errors ?? state.rawEvents.filter((r) => r.kind === "tool_error").length;
 
     els.kpiGrid.innerHTML = `
-      <div class="kpi"><span class="k-label">Total Tokens</span><span class="k-val">${Number(over.total_tokens || 0).toLocaleString()}</span></div>
-      <div class="kpi"><span class="k-label">Peak Input / Call</span><span class="k-val ${peakIn > 2000 ? "danger" : "good"}">${peakIn.toLocaleString()}</span></div>
+      <div class="kpi"><span class="k-label">Total Tokens</span><span class="k-val">${Number(over.total_tokens || 0).toLocaleString("en-US")}</span></div>
+      <div class="kpi"><span class="k-label">Peak Input / Call</span><span class="k-val ${peakIn > 2000 ? "danger" : "good"}">${peakIn.toLocaleString("en-US")}</span></div>
       <div class="kpi"><span class="k-label">LLM Calls</span><span class="k-val">${over.total_llm_calls ?? calls.length}</span></div>
       <div class="kpi"><span class="k-label">Tool Errors</span><span class="k-val ${toolErrs > 0 ? "danger" : "good"}">${toolErrs}</span></div>
     `;
@@ -310,7 +310,7 @@
               <span class="actor-tag">GAME OVER &mdash; ${escapeHtml(winner)} WIN</span>
               ${traceAnchorHtml(ev)}
             </div>
-            <p class="card-body"><strong>${escapeHtml(ev.win_reason || "")}</strong> &mdash; ${ev.days_played} day(s), ${ev.total_llm_calls} LLM calls, ${Number(ev.total_tokens || 0).toLocaleString()} tokens, ${Number(ev.duration_seconds || 0).toFixed(1)}s.</p>
+            <p class="card-body"><strong>${escapeHtml(ev.win_reason || "")}</strong> &mdash; ${ev.days_played} day(s), ${ev.total_llm_calls} LLM calls, ${Number(ev.total_tokens || 0).toLocaleString("en-US")} tokens, ${Number(ev.duration_seconds || 0).toFixed(1)}s.</p>
           </div>
         </div>
       `;

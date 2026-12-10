@@ -102,17 +102,36 @@ Then I re-ran **v2 on the exact same seeds 1–5** (`v2_s0001`–`v2_s0005`):
 
 ## Traces and Screenshots
 
-> `TODO`: Replace each placeholder below with the captured Sentry screenshots from `docs/SCREENSHOTS.md` and embed the generated charts from `docs/charts/`.
+*(When publishing on DEV.to, drag-and-drop each PNG below from `docs/screenshots/` and `docs/charts/` into the DEV editor, or point to your GitHub raw image URLs.)*
 
-1. **AI Agents Dashboard — Overview (v1 vs. v2)**: `TODO: embed screenshot`
-2. **AI Agents — Models (`qwen3.5-9b` tokens & latency)**: `TODO: embed screenshot`
-3. **AI Agents — Tools & Tool Errors Widget (`SelfVote`)**: `TODO: embed screenshot`
-4. **Full 3-Day Trace Waterfall (`v2_s0004`)**: `TODO: embed screenshot` — Trace `9e1c4472c79b4cc98265a8ae0fb7c8c9`
-5. **AI Spans — v1 Token Snowball (`game_v1_s0003`) vs. v2 Flat Budget (`game_v2_s0004`)**: `TODO: embed screenshots` + `docs/charts/input_tokens_vs_turn.png`
-6. **Chat Span Detail — Vampire's Private `reasoning` vs. Public `text`**: `TODO: embed screenshot`
+### 1. Replay Viewer — Detective Mode (`v2_s0004`)
+![Nightfall Replay Viewer in Detective Mode](screenshots/01_viewer_detective_v2_s0004.png)
+![Public Village Speech vs Private Vampire Mind](screenshots/02_viewer_public_vs_private.png)
+
+### 2. Sentry AI Agents Overview (`caner-bayrak/nightfall`)
+![Sentry AI Agents Overview](screenshots/04_sentry_agents_overview.png)
+
+### 3. Sentry LLM Calls & Model Performance (`qwen3.5-9b`)
+![Sentry LLM Calls for qwen3.5-9b](screenshots/05_sentry_models_llm_calls.png)
+
+### 4. Sentry Tool Calls Breakdown (All 7 Tools)
+![Sentry Tool Calls Breakdown](screenshots/06_sentry_tools_breakdown.png)
+
+### 5. Full 3-Day Game Trace Waterfall (`v2_s0004`, 241 Spans)
+![Sentry 3-Day Trace Waterfall](screenshots/07_sentry_trace_waterfall_v2_s0004.png)
+
+### 6. AI Spans — v1 Token Snowball (`3.3K`) vs. v2 Flat Rolling Budget (`~1.4K`)
+![Sentry AI Spans v1 Token Snowball](screenshots/08_sentry_spans_v1_snowball.png)
+![Sentry AI Spans v2 Flat Budget](screenshots/09_sentry_spans_v2_flat_budget.png)
+![Input Tokens vs Turn Chart](charts/input_tokens_vs_turn.png)
+![Tokens and Latency Comparison](charts/tokens_and_latency_comparison.png)
+![Tool Discipline and Usage](charts/tool_discipline_and_usage.png)
 
 ## Bonus
 
-- **Conversations (`Explore → Agents → Conversations`)**: Every full match replays as a single multi-agent conversation (e.g. `game_v2_s0004`, `game_v1_s42`, `game_v1_s0005`) showing agent handoffs across `Vampire`, `Seer`, `Doctor`, and `Villager`, with collapsible internal reasoning separated cleanly from public village speech. `TODO: embed Conversations screenshot`
-- **Broken Tool Calls (`Tool Errors`)**: Caught a genuine `SelfVote` error in `v1_s0005` (`Villager:Tomas` voting for himself) and traced the cascading 35.7s retry truncation — then dropped tool errors to **0 / 137** in v2. `TODO: embed failed execute_tool span screenshot`
+- **Conversations (`Explore → Agents → Conversations`)**: Every full match replays as a single multi-agent conversation (e.g. `game_v2_s0004`, `game_v1_s42`, `game_v1_s0005`) showing agent handoffs across `Vampire`, `Seer`, `Doctor`, and `Villager`, with collapsible internal `Thinking...` separated cleanly from visible output:
+  ![Sentry Conversation with Expanded Vampire Thinking](screenshots/10_sentry_conversation_reasoning_v2_s0004.png)
+- **Broken Tool Calls (`Tool Errors`)**: Caught a genuine `SelfVote` error in `v1_s0005` (`Villager:Tomas` voting for himself), traced the retry (`"Oh, I made a mistake..."`) truncating at 1,024 tokens after 35.7s total, and dropped tool errors to **0 / 137** in v2:
+  ![Sentry Failed Tool Call SelfVote Span Detail](screenshots/11_sentry_failed_tool_selfvote_v1_s0005.png)
+  ![Replay Viewer SelfVote Card](screenshots/03_viewer_selfvote_v1_s0005.png)
 - **Wasted Tokens**: Uncovered two distinct forms of token waste — a **5.49× input token snowball** (cut **-57.5% peak / -32.6% avg** via rolling memory) and **71–79% reasoning-token overhead** causing `finish_reason="length"` truncations on local thinking models.
