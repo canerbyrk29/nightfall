@@ -174,10 +174,10 @@ In the Agent Activity timeline, `effort="none"` night actions complete in **1.60
 ### 6. AI Spans & 3-Way Charts — v1 Snowball (`3.3K`) vs. v2 Budget vs. v3 Adaptive Reasoning
 ![Sentry AI Spans v1 Token Snowball](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/08_sentry_spans_v1_snowball.png)
 ![Sentry AI Spans v2 Flat Budget](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/screenshots/09_sentry_spans_v2_flat_budget.png)
-![Input Tokens vs Turn Chart](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/charts/input_tokens_vs_turn.png)
-![Tokens and Latency Comparison](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/charts/tokens_and_latency_comparison.png)
+![Input Tokens vs Turn Chart](https://raw.githubusercontent.com/canerbyrk29/nightfall/a1ad5bd/docs/charts/input_tokens_vs_turn.png)
+![Tokens and Latency Comparison](https://raw.githubusercontent.com/canerbyrk29/nightfall/a1ad5bd/docs/charts/tokens_and_latency_comparison.png)
 ![Inside v3: reasoning_effort low vs none](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/charts/v3_reasoning_effort_breakdown.png)
-![Tool Discipline and Usage](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/charts/tool_discipline_and_usage.png)
+![Tool Discipline and Usage](https://raw.githubusercontent.com/canerbyrk29/nightfall/a1ad5bd/docs/charts/tool_discipline_and_usage.png)
 
 ## Bonus
 
