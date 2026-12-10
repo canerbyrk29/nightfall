@@ -20,6 +20,8 @@ Every agent has **private reasoning** (what it actually thinks) and **public spe
 - **Live Demo Link**: https://canerbyrk29.github.io/nightfall/ *(auto-deployed from `viewer/` via `.github/workflows/pages.yml`)*
 - **GitHub Repository**: https://github.com/canerbyrk29/nightfall
 
+![Nightfall 30-Second Visual Walkthrough](docs/demo_walkthrough.gif)
+
 ![Nightfall Replay Viewer — Detective Mode](docs/screenshots/01_viewer_detective_v2_s0004.png)
 ![Sentry AI Spans — Input Token Snowball vs v2 Rolling Budget](docs/charts/input_tokens_vs_turn.png)
 ![Sentry Failed Tool Call SelfVote](docs/screenshots/11_sentry_failed_tool_selfvote_v1_s0005.png)

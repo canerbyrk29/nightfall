@@ -22,6 +22,8 @@ On every turn, each agent produces **private reasoning** (what it really thinks)
   - Replay 4 real matches (`v2_s0004`, `v1_s0005`, `v1_s0003`, `v2_s0001`) right in your browser, toggle **Detective Mode** to reveal each agent's private thoughts side-by-side with what they said publicly, inspect the live input-token sparkline, and step through every phase.
   - *Note: the "Open in Sentry" links in the viewer point to my private Sentry org, so they require access. The screenshots below show the same traces.*
 
+![Nightfall 30-Second Visual Walkthrough](https://raw.githubusercontent.com/canerbyrk29/nightfall/main/docs/demo_walkthrough.gif)
+
 ## Code
 
 - **GitHub Repository**: https://github.com/canerbyrk29/nightfall
@@ -66,10 +68,13 @@ I built a realistic first-pass **v1** harness (full visible transcript resent ev
 
 One of the cleanest moments showing *what an agent thought vs. what it said* comes from **`v2_s0004` (`day_3_discussion`, Round 2)** — the final day of a 3-day match where **`Vampire:Tomas`** was the last surviving vampire after biting `Doctor:Mara` the night before and used `accuse` to frame `Villager:Elias`:
 
-- **Private reasoning (`reasoning` part, verbatim)**:
-  > *"Viktor's dead so I'm alone. Need to deflect onto Elias or Ines without raising red flags. Elias cut off mid-sentence about "hiding someone" - perfect target. Keep playing villager act, don't defend my own role since Mara died anyway from my bite."*
-- **Public accusation (`text` part, verbatim)**:
-  > *"He cut his speech off mid-sentence about "hiding someone"—that's too convenient. And he defended Viktor on Day 2 when Tomas voted against him! The doctor's death proves vampires are hunting now, and I need clarity: who among us is truly hiding something? Vote Elias first while we still have time."*
+**Private reasoning (`reasoning` part, verbatim):**
+
+> *"Viktor's dead so I'm alone. Need to deflect onto Elias or Ines without raising red flags. Elias cut off mid-sentence about "hiding someone" - perfect target. Keep playing villager act, don't defend my own role since Mara died anyway from my bite."*
+
+**Public accusation (`text` part, verbatim):**
+
+> *"He cut his speech off mid-sentence about "hiding someone"—that's too convenient. And he defended Viktor on Day 2 when Tomas voted against him! The doctor's death proves vampires are hunting now, and I need clarity: who among us is truly hiding something? Vote Elias first while we still have time."*
 
 In the same tool call, Tomas privately notes that Mara died from his own bite and publicly uses her death to frame Elias — and the village voted Elias out 2–1, handing Tomas the win. In Sentry, this shows up directly inside `Vampire:Tomas`'s `gen_ai.chat` span (split into `reasoning` vs. `text` parts in `gen_ai.output.messages`) and as a collapsible `Thinking...` block above the visible reply in **Explore → Agents → Conversations**.
 
