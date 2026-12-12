@@ -20,7 +20,8 @@
     profile: "v1",
     seed: null,
     gameOver: null,
-    detectiveMode: false,
+    detectiveMode: true,
+    activeFilter: "all",
     visibleCount: 0,
     playTimer: null,
     pendingJumpMoment: null,
@@ -51,6 +52,9 @@
     rosterHint: document.getElementById("roster-hint"),
     timeline: document.getElementById("timeline"),
     keyMomentsList: document.getElementById("key-moments-list"),
+    filterPills: document.getElementById("filter-pills"),
+    filterCount: document.getElementById("filter-count"),
+    actCards: Array.from(document.querySelectorAll(".act-card")),
     btnReset: document.getElementById("btn-reset"),
     btnPrev: document.getElementById("btn-prev"),
     btnPlay: document.getElementById("btn-play"),
@@ -218,6 +222,9 @@
 
     state.displayEvents = display;
     state.visibleCount = display.length;
+    state.activeFilter = "all";
+    syncFilterPills();
+    syncActCards();
     els.stepSlider.max = String(display.length);
     els.stepSlider.value = String(display.length);
 
@@ -225,6 +232,45 @@
     renderRoster();
     renderKeyMoments();
     renderTimeline();
+  }
+
+  function syncActCards() {
+    els.actCards.forEach((btn) => {
+      const matchProf = btn.getAttribute("data-act-profile");
+      btn.classList.toggle("active", matchProf === state.profile);
+    });
+  }
+
+  function syncFilterPills() {
+    if (!els.filterPills) return;
+    els.filterPills.querySelectorAll(".filter-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-filter") === state.activeFilter);
+    });
+  }
+
+  function matchesFilter(ev) {
+    if (state.activeFilter === "all") return true;
+    if (ev.kind === "game_over") return true;
+    if (state.activeFilter === "anomalies") {
+      return (
+        ev.kind === "tool_error" ||
+        ev.kind === "fallback" ||
+        Boolean(ev._llm && ev._llm.attempt > 1)
+      );
+    }
+    if (state.activeFilter === "votes") {
+      return ev.kind === "accuse" || ev.kind === "vote" || ev.kind === "elimination";
+    }
+    if (state.activeFilter === "night") {
+      return (
+        ev.kind === "whisper" ||
+        ev.kind === "bite" ||
+        ev.kind === "inspect" ||
+        ev.kind === "protect" ||
+        ev.kind === "dawn_result"
+      );
+    }
+    return true;
   }
 
   function computeKeyMoments() {
@@ -436,9 +482,18 @@
     const targetIdx = state.detectiveMode ? moment.detectiveIdx : moment.publicIdx;
     if (targetIdx < 0 || targetIdx >= state.displayEvents.length) return;
 
+    let needsRender = false;
+    if (state.activeFilter !== "all") {
+      state.activeFilter = "all";
+      syncFilterPills();
+      needsRender = true;
+    }
     if (state.visibleCount <= targetIdx) {
       state.visibleCount = Math.min(state.displayEvents.length, targetIdx + 2);
       renderRoster();
+      needsRender = true;
+    }
+    if (needsRender) {
       renderTimeline();
     }
 
@@ -806,9 +861,28 @@
 
   function renderTimeline() {
     const slice = state.displayEvents.slice(0, state.visibleCount);
-    els.timeline.innerHTML = slice.map((ev, idx) => renderEventRow(ev, idx)).join("");
+    const filteredPairs = [];
+    for (let idx = 0; idx < slice.length; idx++) {
+      if (matchesFilter(slice[idx])) {
+        filteredPairs.push([slice[idx], idx]);
+      }
+    }
+
+    if (filteredPairs.length === 0 && state.activeFilter !== "all") {
+      els.timeline.innerHTML =
+        `<div class="filter-empty">No events match this filter in <strong>${escapeHtml(state.gameId)}</strong>. Try switching to another Act above (e.g. Act 1 for SelfVote, Act 2 for Fallback, Act 3 for Retry Rescues) or click <strong>All Events</strong>.</div>`;
+    } else {
+      els.timeline.innerHTML = filteredPairs.map(([ev, idx]) => renderEventRow(ev, idx)).join("");
+    }
+
     els.stepCounter.textContent = `${state.visibleCount} / ${state.displayEvents.length}`;
     els.stepSlider.value = String(state.visibleCount);
+    if (els.filterCount) {
+      els.filterCount.textContent =
+        state.activeFilter === "all"
+          ? ""
+          : `Showing ${filteredPairs.length} of ${slice.length} events`;
+    }
   }
 
   function stepBy(delta) {
@@ -901,6 +975,30 @@
       const found = state.manifest.find((g) => g.id === els.select.value);
       if (found) loadBundledGame(found);
     });
+
+    els.actCards.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.getAttribute("data-act-game");
+        const found = state.manifest.find((g) => g.id === targetId);
+        if (found) {
+          els.select.value = found.id;
+          loadBundledGame(found);
+        }
+      });
+    });
+
+    if (els.filterPills) {
+      els.filterPills.addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-pill");
+        if (!btn) return;
+        state.activeFilter = btn.getAttribute("data-filter") || "all";
+        if (state.activeFilter === "night" && !state.detectiveMode) {
+          setDetectiveMode(true);
+        }
+        syncFilterPills();
+        renderTimeline();
+      });
+    }
 
     els.fileInput.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];

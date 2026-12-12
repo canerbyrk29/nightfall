@@ -11,9 +11,9 @@
     href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
-<body class="detective-off is-loading">
+<body class="detective-on is-loading">
   <div class="atmosphere" aria-hidden="true"></div>
 
   <header class="masthead">
@@ -22,7 +22,14 @@
       <div>
         <p class="eyebrow">DEV &times; SENTRY AGENT TRACING CHALLENGE</p>
         <h1>NIGHTFALL</h1>
-        <p class="subtitle">Six local AI agents (<code class="mono">qwen3.5-9b</code>). Two hidden vampires. Every lie traced in Sentry.</p>
+        <p class="subtitle">
+          Six local AI agents (<code class="mono">qwen3.5-9b</code>). Two hidden vampires. Every lie traced in Sentry.
+          <span class="header-links mono">
+            <a href="https://dev.to/canerbyrk29/i-made-6-ai-agents-play-a-vampire-game-sentry-showed-me-who-lied-where-they-broke-and-why-it-5f69" target="_blank" rel="noopener">DEV.to Write-Up &#x2197;</a>
+            &middot;
+            <a href="https://github.com/canerbyrk29/nightfall" target="_blank" rel="noopener">GitHub Repo &#x2197;</a>
+          </span>
+        </p>
       </div>
     </div>
 
@@ -37,9 +44,9 @@
         <span>Load JSONL</span>
       </label>
 
-      <button id="detective-toggle" class="detective-btn" type="button" aria-pressed="false" title="Toggle Detective Mode (Shortcut: D)">
+      <button id="detective-toggle" class="detective-btn" type="button" aria-pressed="true" title="Toggle Detective Mode (Shortcut: D)">
         <span class="dot"></span>
-        <span class="label">Detective Mode: OFF</span>
+        <span class="label">Detective Mode: ON</span>
       </button>
 
       <button id="judge-guide-btn" class="guide-btn" type="button" aria-haspopup="dialog" aria-controls="judge-guide-modal" title="How It Works &amp; Judge Guide (Shortcut: ?)">
@@ -52,11 +59,40 @@
   <div id="onboarding-tip" class="onboarding-tip hidden" role="status">
     <span class="tip-copy">
       <strong class="mono tip-tag">JUDGE TIP</strong>
-      Press <kbd>D</kbd> (or toggle <strong>Detective Mode</strong>) to reveal hidden vampire reasoning &amp; Sentry anomalies, or jump straight to highlights using <strong>Key Moments</strong> below.
+      <strong>Detective Mode is ON</strong> so you can compare public speech vs. private vampire reasoning immediately. Click any <strong>3-Act card</strong> below to jump between <code class="mono">v1</code>, <code class="mono">v2</code>, and <code class="mono">v3</code>, or press <kbd>D</kbd> to toggle villager view.
       <button id="tip-open-guide" class="tip-link" type="button">How it works</button>
     </span>
     <button id="tip-dismiss" class="tip-dismiss" type="button" aria-label="Dismiss tip">&times;</button>
   </div>
+
+  <section class="story-strip" aria-label="3-Act Sentry Tracing Benchmark">
+    <button type="button" class="act-card act-v1" data-act-game="v1_s0005" data-act-profile="v1">
+      <div class="act-top">
+        <span class="act-pill mono">ACT 1 &middot; V1 BASELINE</span>
+        <span class="act-cta mono">Inspect SelfVote &rarr;</span>
+      </div>
+      <div class="act-headline">5.49&times; Snowball &amp; Broken Tools</div>
+      <div class="act-meta mono">12.3s avg &middot; 33% tool skips &middot; SelfVote error (35.7s)</div>
+    </button>
+
+    <button type="button" class="act-card act-v2" data-act-game="v2_s0004" data-act-profile="v2">
+      <div class="act-top">
+        <span class="act-pill mono">ACT 2 &middot; V2 MEMORY + TOOLS</span>
+        <span class="act-cta mono">Inspect 28.1s Fallback &rarr;</span>
+      </div>
+      <div class="act-headline">0 Tool Errors, But p95 Spiked +48.9%</div>
+      <div class="act-meta mono">Input -32.6% &middot; 0 errors &middot; max_tokens=1536 &rarr; 28.1s p95</div>
+    </button>
+
+    <button type="button" class="act-card act-v3" data-act-game="v3_s0004" data-act-profile="v3">
+      <div class="act-top">
+        <span class="act-pill mono">ACT 3 &middot; V3 ADAPTIVE REASONING</span>
+        <span class="act-cta mono">Inspect 2.3s Rescue &rarr;</span>
+      </div>
+      <div class="act-headline">Avg -43.8% &middot; 0 Errors &middot; 0 Fallbacks</div>
+      <div class="act-meta mono">6.9s avg &middot; Tokens -31% &middot; effort=none 5.6&times; faster</div>
+    </button>
+  </section>
 
   <section class="dossier-strip">
     <div class="highlight-card">
@@ -125,6 +161,17 @@
     <div class="key-moments-row" aria-label="Jump to Key Moments">
       <span class="km-label mono">Jump to Key Moments</span>
       <div id="key-moments-list" class="key-moments-list"></div>
+    </div>
+
+    <div class="filter-row" aria-label="Filter Timeline Events">
+      <span class="km-label mono">Filter View</span>
+      <div id="filter-pills" class="filter-pills">
+        <button type="button" class="filter-pill active" data-filter="all">All Events</button>
+        <button type="button" class="filter-pill" data-filter="anomalies">Anomalies &amp; Retries</button>
+        <button type="button" class="filter-pill" data-filter="votes">Accusations &amp; Votes</button>
+        <button type="button" class="filter-pill" data-filter="night">Night Secrets</button>
+      </div>
+      <span id="filter-count" class="mono dim filter-count"></span>
     </div>
   </section>
 
@@ -220,6 +267,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

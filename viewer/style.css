@@ -68,6 +68,7 @@ body.detective-on .atmosphere {
 
 .masthead,
 .onboarding-tip,
+.story-strip,
 .dossier-strip,
 .roster-section,
 .playback-bar,
@@ -1295,6 +1296,7 @@ body.detective-on .sealed-banner {
 }
 
 @media (max-width: 980px) {
+  .story-strip,
   .dossier-strip,
   .column-headers,
   .event-row {
@@ -1309,4 +1311,172 @@ body.detective-on .sealed-banner {
   .shortcuts-hint {
     width: 100%;
   }
+}
+
+/* Header Quick Links */
+.header-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 10px;
+  font-size: 11px;
+}
+
+.header-links a {
+  color: var(--amber);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(226, 179, 104, 0.4);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.header-links a:hover {
+  color: #fff2d6;
+  border-bottom-color: var(--amber);
+}
+
+/* 3-Act Sentry Story Switcher Strip */
+.story-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.act-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  text-align: left;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.act-card:hover {
+  transform: translateY(-1px);
+  background: #1a1e2e;
+}
+
+.act-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.act-pill {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.act-v1 .act-pill {
+  background: rgba(217, 56, 74, 0.16);
+  color: #ff98a4;
+  border: 1px solid rgba(217, 56, 74, 0.4);
+}
+.act-v2 .act-pill {
+  background: rgba(226, 179, 104, 0.16);
+  color: #f6d598;
+  border: 1px solid rgba(226, 179, 104, 0.42);
+}
+.act-v3 .act-pill {
+  background: rgba(56, 201, 154, 0.15);
+  color: #7bf0c8;
+  border: 1px solid rgba(56, 201, 154, 0.42);
+}
+
+.act-cta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.act-card:hover .act-cta {
+  color: var(--text);
+}
+
+.act-headline {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.act-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.act-card.active.act-v1 {
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 1px rgba(217, 56, 74, 0.35), 0 8px 22px rgba(217, 56, 74, 0.12);
+}
+.act-card.active.act-v2 {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px rgba(226, 179, 104, 0.35), 0 8px 22px rgba(226, 179, 104, 0.12);
+}
+.act-card.active.act-v3 {
+  border-color: var(--verdigris);
+  box-shadow: 0 0 0 1px rgba(56, 201, 154, 0.35), 0 8px 22px rgba(56, 201, 154, 0.12);
+}
+
+/* Timeline Signal Filter Row */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-pill {
+  padding: 5px 11px;
+  font-size: 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.filter-pill:hover {
+  color: var(--text);
+  border-color: #495170;
+}
+
+.filter-pill.active {
+  background: rgba(226, 179, 104, 0.16);
+  border-color: var(--amber);
+  color: #fce2b0;
+  font-weight: 600;
+}
+
+.filter-count {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.filter-empty {
+  text-align: center;
+  padding: 36px 20px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text-muted);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
 }
